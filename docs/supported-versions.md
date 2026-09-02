@@ -62,7 +62,7 @@ or your own `versionMappings` for anything not covered by the same-version conve
 | Component | Published `dev.sajidali` version |
 |---|---|
 | `compose.{ui,foundation,runtime,animation,material,components}` | `1.12.0` |
-| `compose.material3` (own alpha line, independent of the COMPOSE version; `1.12.0-alpha03` requests map here) | `1.5.0-alpha22` |
+| `compose.material3` (own alpha line, independent of the COMPOSE version; the `compose.material3` shorthand (`1.11.0-alpha07`) and explicit `1.12.0-alpha03` requests map here — the stable `1.9.x` material3 line is **not** mapped, declare an alpha version) | `1.5.0-alpha22` |
 | `androidx.lifecycle.*` | `2.11.0` |
 | `androidx.navigation.*` (incl. `navigation-compose`) | `2.10.0-alpha05` |
 | `androidx.navigation3.*` (`navigation3-ui`) | `1.2.0-alpha04` |
