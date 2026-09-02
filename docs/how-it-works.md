@@ -111,15 +111,16 @@ composeTvos {
     strictMode.set(true)
 
     // Override target version for all redirected artifacts.
-    targetVersion.set("1.12.0-beta01")
+    targetVersion.set("1.12.0")
 
     // Add/override version mappings; always wins over the remote manifest on key collision.
-    versionMappings.put("org.jetbrains.compose.material3:1.11.0-alpha07", "1.5.0-alpha22")
+    versionMappings.put("org.jetbrains.compose.material3:1.12.0-alpha03", "1.5.0-alpha22")
 
     // Point at a different (or empty, to disable) version-mapping manifest.
     manifestUrl.set("https://raw.githubusercontent.com/sajidalidev/compose-tvos/main/manifest/compose-tvos-versions.json")
 
     // Add additional library groups to redirect.
+    // (androidx.tv, io.insert-koin and io.coil-kt.coil3 are already defaults since 1.2.0/1.3.0)
     additionalGroups.put("io.insert-koin", "dev.sajidali.koin")
 
     // Add specific artifact mappings.
@@ -134,6 +135,6 @@ composeTvos {
 
     // Override the version of the substituted compose-gradle-plugin fork (only relevant when
     // interceptComposeGradlePlugin is true).
-    composeGradlePluginVersion.set("1.12.0-beta01")
+    composeGradlePluginVersion.set("1.12.0")
 }
 ```

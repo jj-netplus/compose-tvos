@@ -67,14 +67,14 @@ See the full list of redirected dependency groups in
 ## Requirements
 
 - Gradle 8.0+
-- **Kotlin 2.3.20+ for consumer projects targeting tvOS.** The fork's published `klib`s were
-  compiled with Kotlin/Native compiler `2.3.20` (verified directly from klib manifests:
-  `compiler_version=2.3.20`, `abi_version=2.3.0`) — an older Kotlin version's compiler is not
-  ABI-compatible with these artifacts on tvOS targets. Non-tvOS targets in the same project are
-  unaffected by this constraint, since they never touch a `dev.sajidali` artifact.
-- JetBrains Compose Multiplatform 1.6+
-- Your repositories should include Maven Central (and, for the very latest fork publishes ahead
-  of a Central sync, `mavenLocal()`):
+- **Kotlin 2.3.20+ for consumer projects targeting tvOS.** The fork's published Compose/AndroidX
+  and Koin `klib`s are compiled with Kotlin/Native `2.3.x` (`abi_version=2.3.0`) — an older
+  Kotlin version's compiler is not ABI-compatible with these artifacts on tvOS targets. Non-tvOS
+  targets in the same project are unaffected by this constraint (they never touch a
+  `dev.sajidali` artifact).
+- **Coil 3.6.1 needs Kotlin 2.4.x** (upstream Coil 3.6.1 is compiled with Kotlin 2.4.10,
+  `abi_version=2.4.0`); projects on Kotlin 2.3.x should stay on `io.coil-kt.coil3:*:3.5.0`, which
+  the fork also publishes.
 
   ```kotlin
   // settings.gradle.kts

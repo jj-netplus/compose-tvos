@@ -34,7 +34,19 @@ whenever a tvOS Kotlin target requests them ("covered" means: the plugin will lo
 - `org.jetbrains.androidx.navigationevent`
 - `org.jetbrains.androidx.navigation3` (including `navigation3-ui`)
 
-That's 15 groups in total. Add further groups/artifacts of your own with
+Since plugin 1.2.0/1.3.0 three third-party groups are redirected by default as well (a consumer's
+own `additionalGroups` can still override them):
+
+- `androidx.tv` (`tv-material`) → `dev.sajidali.androidx.tv` — the fork's Compose Multiplatform
+  port of Android TV's `tv-material`
+- `io.insert-koin` → `dev.sajidali.koin` — only the modules upstream Koin does not ship tvOS
+  klibs for (`koin-compose`, `koin-compose-viewmodel`); `koin-core`/`koin-core-viewmodel` are
+  official-first and stay on the stock artifact
+- `io.coil-kt.coil3` → `dev.sajidali.coil3` — Coil 3 (`coil`, `coil-core`, `coil-compose`,
+  `coil-compose-core`, `coil-network-core`, `coil-network-ktor3`, `coil-network-cache-control`,
+  `coil-svg`)
+
+That's 15 JetBrains groups plus the three third-party groups. Add further groups/artifacts of your own with
 `composeTvos.additionalGroups`/`additionalArtifacts` (see the
 [configuration reference](how-it-works.md#configuration-reference)) — useful for third-party KMP
 libraries that publish their own tvOS-less umbrella artifacts the same way JetBrains does. See
@@ -49,23 +61,26 @@ or your own `versionMappings` for anything not covered by the same-version conve
 
 | Component | Published `dev.sajidali` version |
 |---|---|
-| `compose.{ui,foundation,runtime,animation,material,components}` | `1.12.0-beta01` |
-| `compose.material3` (own alpha line, independent of the COMPOSE version) | `1.5.0-alpha22` |
+| `compose.{ui,foundation,runtime,animation,material,components}` | `1.12.0` |
+| `compose.material3` (own alpha line, independent of the COMPOSE version; `1.12.0-alpha03` requests map here) | `1.5.0-alpha22` |
 | `androidx.lifecycle.*` | `2.11.0` |
 | `androidx.navigation.*` (incl. `navigation-compose`) | `2.10.0-alpha05` |
 | `androidx.navigation3.*` (`navigation3-ui`) | `1.2.0-alpha04` |
 | `androidx.navigationevent.*` (`navigationevent-compose`) | `1.1.1` |
 | `androidx.savedstate.*` (incl. `savedstate-compose`) | `1.5.0-alpha01` |
-| `compose-gradle-plugin` (the `org.jetbrains.compose` fork used by plugin-marker interception) | `1.12.0-beta01` |
+| `compose-gradle-plugin` (the `org.jetbrains.compose` fork used by plugin-marker interception) | `1.12.0` |
 | `compose.material3.adaptive` (`adaptive`, `adaptive-layout`, `adaptive-navigation`, `adaptive-navigation3`) | `1.3.0-beta02` |
 | `material3-adaptive-navigation-suite` | `1.5.0-alpha22` |
 | `androidx.window.window-core` (transitive dependency of `material3.adaptive`) | `1.6.0-alpha02` |
+| `androidx.tv` (`tv-material`) | `1.1.0-alpha01` |
+| `koin` (`koin-compose`, `koin-compose-viewmodel`) | `4.2.2` |
+| `coil3` (see [Requirements](#requirements) — needs Kotlin 2.4.x) | `3.6.1` |
 
 ## How older Compose lines map via the manifest
 
 Most groups above follow the **same-version convention**: if you request
-`org.jetbrains.compose.foundation:1.12.0-beta01`, the plugin looks for
-`dev.sajidali.compose.foundation:foundation-tvosarm64:1.12.0-beta01` — same version string, no
+`org.jetbrains.compose.foundation:1.12.0`, the plugin looks for
+`dev.sajidali.compose.foundation:foundation-tvosarm64:1.12.0` — same version string, no
 configuration needed.
 
 `compose.material3` and `androidx.navigation` (and a few older `androidx.lifecycle`/
@@ -88,9 +103,15 @@ For example, the manifest currently maps:
     "org.jetbrains.androidx.lifecycle:2.9.*": "2.11.0",
     "org.jetbrains.androidx.lifecycle:2.11.0-beta01": "2.11.0",
     "org.jetbrains.androidx.savedstate:1.3.*": "1.5.0-alpha01",
-    "org.jetbrains.androidx.savedstate:1.4.*": "1.5.0-alpha01"
+    "org.jetbrains.androidx.savedstate:1.4.*": "1.5.0-alpha01",
+    "org.jetbrains.androidx.navigation:2.9.*": "2.10.0-alpha05",
+    "org.jetbrains.compose.runtime:1.9.*": "1.12.0",
+    "org.jetbrains.compose.runtime:1.10.*": "1.12.0",
+    "org.jetbrains.compose.runtime:1.11.*": "1.12.0",
+    "org.jetbrains.compose.foundation:1.11.*": "1.12.0",
+    "org.jetbrains.compose.material3:1.12.0-alpha03": "1.5.0-alpha22"
   },
-  "gradlePlugin": "1.12.0-beta01"
+  "gradlePlugin": "1.12.0"
 }
 ```
 

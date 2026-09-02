@@ -104,6 +104,18 @@ whenever a tvOS Kotlin target requests them:
 - `org.jetbrains.androidx.navigationevent`
 - `org.jetbrains.androidx.navigation3` (including `navigation3-ui`)
 
+Since plugin 1.2.0/1.3.0 three third-party groups are redirected by default as well (a consumer's
+own `additionalGroups` can still override them):
+
+- `androidx.tv` (`tv-material`) → `dev.sajidali.androidx.tv` — the fork's Compose Multiplatform
+  port of Android TV's `tv-material`
+- `io.insert-koin` → `dev.sajidali.koin` — only the modules upstream Koin does not ship tvOS
+  klibs for (`koin-compose`, `koin-compose-viewmodel`); `koin-core`/`koin-core-viewmodel` are
+  official-first and stay on the stock artifact
+- `io.coil-kt.coil3` → `dev.sajidali.coil3` — Coil 3 (`coil`, `coil-core`, `coil-compose`,
+  `coil-compose-core`, `coil-network-core`, `coil-network-ktor3`, `coil-network-cache-control`,
+  `coil-svg`)
+
 Add further groups/artifacts of your own with `composeTvos.additionalGroups`/
 `additionalArtifacts` (see Configuration below) — useful for third-party KMP libraries that
 publish their own tvOS-less umbrella artifacts the same way JetBrains does.
@@ -116,26 +128,33 @@ with tvOS `klib`s added. Versions currently published (verify against the manife
 
 | Component | Published `dev.sajidali` version |
 |---|---|
-| `compose.{ui,foundation,runtime,animation,material,components}` | `1.12.0-beta01` |
-| `compose.material3` (own alpha line, independent of the COMPOSE version) | `1.5.0-alpha22` |
+| `compose.{ui,foundation,runtime,animation,material,components}` | `1.12.0` |
+| `compose.material3` (own alpha line, independent of the COMPOSE version; `1.12.0-alpha03` requests map here) | `1.5.0-alpha22` |
 | `androidx.lifecycle.*` | `2.11.0` |
 | `androidx.navigation.*` (incl. `navigation-compose`) | `2.10.0-alpha05` |
 | `androidx.navigation3.*` (`navigation3-ui`) | `1.2.0-alpha04` |
 | `androidx.navigationevent.*` (`navigationevent-compose`) | `1.1.1` |
 | `androidx.savedstate.*` (incl. `savedstate-compose`) | `1.5.0-alpha01` |
-| `compose-gradle-plugin` (the `org.jetbrains.compose` fork used by plugin-marker interception) | `1.12.0-beta01` |
+| `compose-gradle-plugin` (the `org.jetbrains.compose` fork used by plugin-marker interception) | `1.12.0` |
 | `compose.material3.adaptive` (`adaptive`, `adaptive-layout`, `adaptive-navigation`, `adaptive-navigation3`) | `1.3.0-beta02` |
 | `material3-adaptive-navigation-suite` | `1.5.0-alpha22` |
 | `androidx.window.window-core` (transitive dependency of `material3.adaptive`) | `1.6.0-alpha02` |
+| `androidx.tv` (`tv-material`) | `1.1.0-alpha01` |
+| `koin` (`koin-compose`, `koin-compose-viewmodel`) | `4.2.2` |
+| `coil3` (see [Requirements](#requirements) — needs Kotlin 2.4.x) | `3.6.1` |
 
 ## Requirements
 
 - Gradle 8.0+
-- **Kotlin 2.3.20+ for consumer projects targeting tvOS.** The fork's published `klib`s were
-  compiled with Kotlin/Native compiler `2.3.20` (verified directly from klib manifests:
-  `compiler_version=2.3.20`, `abi_version=2.3.0`) — an older Kotlin version's compiler will not be
-  ABI-compatible with these artifacts on tvOS targets. Non-tvOS targets in the same project are
-  unaffected by this constraint (they never touch a `dev.sajidali` artifact).
+- **Kotlin 2.3.20+ for consumer projects targeting tvOS.** The fork's published Compose/AndroidX
+  and Koin `klib`s are compiled with Kotlin/Native `2.3.x` (`abi_version=2.3.0`) — an older
+  Kotlin version's compiler will not be ABI-compatible with these artifacts on tvOS targets.
+  Non-tvOS targets in the same project are unaffected by this constraint (they never touch a
+  `dev.sajidali` artifact).
+- **Coil 3.6.1 needs Kotlin 2.4.x.** Upstream Coil 3.6.1 (and therefore the fork) is compiled
+  with Kotlin 2.4.10 (`abi_version=2.4.0`); a Kotlin 2.3.x compiler rejects those klibs on every
+  Apple target. Projects still on Kotlin 2.3.x should stay on `io.coil-kt.coil3:*:3.5.0`, which
+  the fork also publishes.
 - JetBrains Compose Multiplatform 1.6+
 
 ## Configuration
@@ -157,15 +176,16 @@ composeTvos {
     strictMode.set(true)
 
     // Override target version for all redirected artifacts.
-    targetVersion.set("1.12.0-beta01")
+    targetVersion.set("1.12.0")
 
     // Add/override version mappings; always wins over the remote manifest on key collision.
-    versionMappings.put("org.jetbrains.compose.material3:1.11.0-alpha07", "1.5.0-alpha22")
+    versionMappings.put("org.jetbrains.compose.material3:1.12.0-alpha03", "1.5.0-alpha22")
 
     // Point at a different (or empty, to disable) version-mapping manifest.
     manifestUrl.set("https://raw.githubusercontent.com/sajidalidev/compose-tvos/main/manifest/compose-tvos-versions.json")
 
-    // Add additional library groups to redirect.
+    // Add additional library groups to redirect (androidx.tv, io.insert-koin and
+    // io.coil-kt.coil3 are already defaults since 1.2.0/1.3.0; shown here as the pattern).
     additionalGroups.put("io.insert-koin", "dev.sajidali.koin")
 
     // Add specific artifact mappings.
@@ -180,7 +200,7 @@ composeTvos {
 
     // Override the version of the substituted compose-gradle-plugin fork (only relevant when
     // interceptComposeGradlePlugin is true).
-    composeGradlePluginVersion.set("1.12.0-beta01")
+    composeGradlePluginVersion.set("1.12.0")
 }
 ```
 
