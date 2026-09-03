@@ -96,28 +96,32 @@ composeTvos {
 Opting out means the official, unpatched Gradle plugin is resolved instead — tvOS Compose
 Resources packaging will not work.
 
-## Version-mapping manifest and the same-version convention
+## The same-version convention
 
-Most tvOS-fork artifacts are published at the exact same version as the official artifact you
-requested — the "same-version convention". Where that isn't true (the fork tracks a different
-alpha/beta line, or hasn't republished a given upstream version yet), the plugin consults a
-remote JSON manifest (`manifestUrl`, defaults to `manifest/compose-tvos-versions.json` in the
-plugin's repository on `main`) for an explicit override.
+Every tvOS-fork artifact is published at the **exact same version** as the official artifact you
+requested. For every `org.jetbrains.X:Y:V` the fork publishes `dev.sajidali.X:Y:V`, differing only
+by the added tvOS `klib`s. That is the whole resolution rule: the version you ask for is the
+version you get.
 
-The manifest is schema-versioned (`"schema": 2`). Its `mappings` object supports several key
-shapes, in increasing order of specificity:
+There are no version mappings, and there must not be any. A request for `1.12` resolves to `1.12`;
+a request for a version the fork has not published fails and names the coordinate, rather than
+resolving to a different version. Cross-version substitution is forbidden because your tvOS target
+would then compile against a different API surface than every other target in the same source set,
+and substituting an alpha build for a stable request is worse still.
 
-- `*:versionPattern` — matches any group
-- `group.*:versionPattern` — matches a group prefix
-- `group:versionPattern` — matches an exact group at a version pattern (e.g. `1.10.*`)
-- `group:artifact:versionPattern` — matches an exact group and artifact
+**Compose Multiplatform 1.12.0 is the supported floor.** Older Compose lines are not
+back-published.
 
-A `gradlePlugin` field (schema 2+) additionally pins the plugin-marker interception's default
-version (see above).
+The plugin still fetches a remote JSON manifest (`manifestUrl`, defaulting to
+`manifest/compose-tvos-versions.json` on the plugin repository's `main` branch), for one
+non-version reason. Its `mappings` object is empty and stays empty; its `gradlePlugin` field pins
+which `dev.sajidali.compose:compose-gradle-plugin` the plugin-marker interception substitutes (see
+above). That field is single-valued precisely because only one Compose line is supported.
 
-`composeTvos.versionMappings` entries you set yourself always win over the manifest on key
-collision. Set `manifestUrl` to `""` to disable manifest fetching entirely and rely solely on
-your own `versionMappings`/the same-version convention.
+`composeTvos.versionMappings` still exists as an escape hatch and wins over the manifest on key
+collision, but using it re-introduces exactly the cross-version substitution described above. Set
+`manifestUrl` to `""` to disable manifest fetching entirely, which also disables plugin-marker
+interception's version pin.
 
 ## Diagnostics: `strictMode` and `verbose`
 
@@ -153,14 +157,15 @@ composeTvos {
     // Override target version for all redirected artifacts.
     targetVersion.set("1.12.0")
 
-    // Add/override version mappings; always wins over the remote manifest on key collision.
-    versionMappings.put("org.jetbrains.compose.material3:1.12.0-alpha03", "1.5.0-alpha22")
+    // Escape hatch only. The fork publishes JetBrains' exact versions, so this should be
+    // unnecessary; anything you put here is a cross-version substitution (see the policy above).
+    // versionMappings.put("org.jetbrains.compose.material3:<requested>", "<fork version>")
 
     // Point at a different (or empty, to disable) version-mapping manifest.
     manifestUrl.set("https://raw.githubusercontent.com/sajidalidev/compose-tvos/main/manifest/compose-tvos-versions.json")
 
     // Add additional library groups to redirect.
-    // (androidx.tv, io.insert-koin and io.coil-kt.coil3 are already defaults since 1.2.0/1.3.0)
+    // (androidx.tv, io.insert-koin and io.coil-kt.coil3 are already defaults)
     additionalGroups.put("io.insert-koin", "dev.sajidali.koin")
 
     // Add specific artifact mappings.

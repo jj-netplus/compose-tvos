@@ -142,11 +142,10 @@ row links to a branch with the exact diff so the result is reproducible.
 | [FileKit](https://github.com/vinceglb/FileKit) | 0.15.0 | `filekit-core`, `filekit-coil` (dialogs excluded: document/photo/camera pickers do not exist on tvOS) | a 64-line `tvosMain` mirroring the library's own `watchosMain` stubs for the Photos-backed gallery functions; Compose 1.11.1 to 1.12.0 | [tvos-compat](https://github.com/sajidalidev/FileKit/tree/tvos-compat) |
 | [Voyager](https://github.com/adrielcafe/voyager) | 2.2.21-1.10.3 | all eight KMP modules (kodein excluded: no tvOS klib for kodein-di-framework-compose) | Kotlin 2.2.21 to 2.3.20, Compose 1.10.3 to 1.12.0, lifecycle 2.11.0, koin-compose 4.2.2; iOS/macOS `BackHandler` no-op actuals merged into `appleMain` | [tvos-compat](https://github.com/sajidalidev/voyager/tree/tvos-compat) |
 
-Known gap with plugin 1.3.0: the platform compilations above pass, but `compileCommonMainKotlinMetadata`
-for a shared source set that spans tvOS fails with unresolved Compose references, because Kotlin's
-granular metadata transformation drops transitive Compose modules whose project-structure metadata
-does not list tvOS. This is the same limitation the direct-dependency rule works around, and it is
-being fixed in the plugin rather than per library.
+Shared source sets resolve correctly since plugin 1.4.0. A symbol your `commonMain` reaches only
+transitively (depending on `foundation` and referencing `androidx.compose.ui.Modifier`, say)
+compiles in the shared metadata compilation as well as the per-target ones, with no need to declare
+a direct dependency on whichever module happens to declare the symbol.
 
 These are compile proofs, not published artifacts. A tvOS app cannot consume the upstream
 coordinate of any of these libraries until either the maintainer publishes tvOS variants or a

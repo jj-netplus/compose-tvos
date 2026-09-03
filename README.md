@@ -10,7 +10,7 @@ Full documentation: https://sajidalidev.github.io/compose-tvos/
 ```kotlin
 // settings.gradle.kts
 plugins {
-    id("dev.sajidali.compose-tvos") version "1.3.0"
+    id("dev.sajidali.compose-tvos") version "1.4.1"
 }
 ```
 
@@ -104,7 +104,7 @@ whenever a tvOS Kotlin target requests them:
 - `org.jetbrains.androidx.navigationevent`
 - `org.jetbrains.androidx.navigation3` (including `navigation3-ui`)
 
-Since plugin 1.2.0/1.3.0 three third-party groups are redirected by default as well (a consumer's
+Three third-party groups are redirected by default as well (a consumer's
 own `additionalGroups` can still override them):
 
 - `androidx.tv` (`tv-material`) → `dev.sajidali.androidx.tv` — the fork's Compose Multiplatform
@@ -129,15 +129,15 @@ with tvOS `klib`s added. Versions currently published (verify against the manife
 | Component | Published `dev.sajidali` version |
 |---|---|
 | `compose.{ui,foundation,runtime,animation,material,components}` | `1.12.0` |
-| `compose.material3` (own alpha line, independent of the COMPOSE version; the `compose.material3` shorthand (`1.11.0-alpha07`) and explicit `1.12.0-alpha03` requests map here — the stable `1.9.x` material3 line is **not** mapped, declare an alpha version) | `1.5.0-alpha22` |
+| `compose.material3` (JetBrains' pairing for the 1.12.0 Compose line) | `1.12.0-alpha03` |
 | `androidx.lifecycle.*` | `2.11.0` |
-| `androidx.navigation.*` (incl. `navigation-compose`) | `2.10.0-alpha05` |
-| `androidx.navigation3.*` (`navigation3-ui`) | `1.2.0-alpha04` |
+| `androidx.navigation.*` (incl. `navigation-compose`) | `2.10.0-alpha02` |
+| `androidx.navigation3.*` (`navigation3-ui`) | `1.2.0-alpha02` |
 | `androidx.navigationevent.*` (`navigationevent-compose`) | `1.1.1` |
 | `androidx.savedstate.*` (incl. `savedstate-compose`) | `1.5.0-alpha01` |
 | `compose-gradle-plugin` (the `org.jetbrains.compose` fork used by plugin-marker interception) | `1.12.0` |
 | `compose.material3.adaptive` (`adaptive`, `adaptive-layout`, `adaptive-navigation`, `adaptive-navigation3`) | `1.3.0-beta02` |
-| `material3-adaptive-navigation-suite` | `1.5.0-alpha22` |
+| `material3-adaptive-navigation-suite` | `1.12.0-alpha03` |
 | `androidx.window.window-core` (transitive dependency of `material3.adaptive`) | `1.6.0-alpha02` |
 | `androidx.tv` (`tv-material`) | `1.1.0-alpha01` |
 | `koin` (`koin-compose`, `koin-compose-viewmodel`) | `4.2.2` |
@@ -164,7 +164,7 @@ The plugin works out of the box with sensible defaults. Full optional configurat
 ```kotlin
 // settings.gradle.kts
 plugins {
-    id("dev.sajidali.compose-tvos") version "1.3.0"
+    id("dev.sajidali.compose-tvos") version "1.4.1"
 }
 
 composeTvos {
@@ -179,13 +179,15 @@ composeTvos {
     targetVersion.set("1.12.0")
 
     // Add/override version mappings; always wins over the remote manifest on key collision.
-    versionMappings.put("org.jetbrains.compose.material3:1.12.0-alpha03", "1.5.0-alpha22")
+    // Escape hatch only: the fork publishes JetBrains' exact versions, so any entry here is a
+    // cross-version substitution. Prefer upgrading your Compose pin.
+    // versionMappings.put("org.jetbrains.compose.material3:<requested>", "<fork version>")
 
     // Point at a different (or empty, to disable) version-mapping manifest.
     manifestUrl.set("https://raw.githubusercontent.com/sajidalidev/compose-tvos/main/manifest/compose-tvos-versions.json")
 
     // Add additional library groups to redirect (androidx.tv, io.insert-koin and
-    // io.coil-kt.coil3 are already defaults since 1.2.0/1.3.0; shown here as the pattern).
+    // io.coil-kt.coil3 are already defaults; shown here as the pattern).
     additionalGroups.put("io.insert-koin", "dev.sajidali.koin")
 
     // Add specific artifact mappings.

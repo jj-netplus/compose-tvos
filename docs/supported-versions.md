@@ -34,7 +34,7 @@ whenever a tvOS Kotlin target requests them ("covered" means: the plugin will lo
 - `org.jetbrains.androidx.navigationevent`
 - `org.jetbrains.androidx.navigation3` (including `navigation3-ui`)
 
-Since plugin 1.2.0/1.3.0 three third-party groups are redirected by default as well (a consumer's
+Three third-party groups are redirected by default as well (a consumer's
 own `additionalGroups` can still override them):
 
 - `androidx.tv` (`tv-material`) → `dev.sajidali.androidx.tv` — the fork's Compose Multiplatform
@@ -57,7 +57,7 @@ libraries that publish their own tvOS-less umbrella artifacts the same way JetBr
 The fork republishes upstream Compose Multiplatform/AndroidX libraries under `dev.sajidali.*`
 with tvOS `klib`s added. Versions currently published (verify against the
 [manifest](https://github.com/sajidalidev/compose-tvos/blob/main/manifest/compose-tvos-versions.json)
-or your own `versionMappings` for anything not covered by the same-version convention):
+). Every version below is the version JetBrains published; the fork mirrors it exactly:
 
 | Component | Published `dev.sajidali` version |
 |---|---|
