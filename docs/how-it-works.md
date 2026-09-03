@@ -19,6 +19,46 @@ tvOS `available-at` variant onto the official `org.jetbrains.*` umbrella module 
 artifact for tvOS targets while iOS/Android/Desktop targets keep resolving the official
 JetBrains artifact untouched.
 
+## Shared source sets and the visibility identity gate
+
+Injecting a tvOS variant onto the official umbrella (above) is enough for a single-target
+configuration like `tvosArm64CompileKlibraries` to resolve and compile correctly. Before 1.4.0
+it was not enough for a **shared** source set spanning tvOS and another platform (`commonMain`
+in an iosArm64 + tvosArm64 project, `appleMain`, etc.): `compileCommonMainKotlinMetadata` could
+fail with hundreds of "Unresolved reference" errors for Compose symbols pulled in only
+*transitively* (e.g. `commonMain` depends on `foundation`, which depends on `ui`, and
+`androidx.compose.ui.Modifier` lives in `ui`) even though the equivalent single-target tvOS
+compile succeeded.
+
+The root cause is not stale or incorrect metadata content. Kotlin Gradle Plugin's granular
+metadata transformation (`SourceSetVisibilityProvider.getVisibleSourceSets`) decides which
+source sets of a dependency a shared source set may see by looking the dependency up — by the
+*selected component's* `group:module` identity — in the resolved compile classpath of **every**
+platform compilation that shared source set participates in, and returns "nothing visible" the
+moment even one participating platform compilation lacks that identity entirely. It never gets
+as far as consulting the dependency's `kotlin-project-structure-metadata.json`, so rewriting
+that file cannot fix this.
+
+Before 1.4.0, the injected tvOS variant's dependency pointed straight at the fork's own tvOS
+platform module (`dev.sajidali.compose.ui:ui-tvosarm64`), whose own dependencies in turn named
+*other* fork umbrellas (`dev.sajidali.compose.ui:ui-graphics`, and so on). The iOS/JVM/JS
+compilations in the same shared source set, meanwhile, resolved the genuine official umbrellas
+(`org.jetbrains.compose.ui:ui-graphics`). Same library, two different `group:module` identities
+across the participating platforms — so the visibility gate dropped `ui-graphics`, and
+everything transitively reachable only through it, from `commonMain`'s metadata classpath.
+
+Since 1.4.0, the same `ComponentMetadataRule` also rewrites the fork's own tvOS platform
+modules: every dependency of a `dev.sajidali.*` tvOS platform module that points at another fork
+umbrella is rewritten back to the OFFICIAL umbrella it mirrors (recovering the official version
+via the same version-mapping machinery described below, and confirming the coordinate actually
+exists before rewriting). The official umbrella then receives its own injected tvOS variant
+exactly as if it had been requested directly, so every participating platform compilation ends
+up resolving the identical `org.jetbrains.*` node for that dependency — satisfying the identity
+gate and letting Kotlin's normal PSM-driven visibility logic take over from there. This only
+touches modules reachable through the tvOS-specific injected variants, so a consumer's own
+directly-declared `dev.sajidali.*` coordinates, and every non-tvOS platform's resolution, are
+unaffected.
+
 ## Official-first resolution
 
 Before injecting or substituting anything, the plugin checks whether the *official* artifact
@@ -99,7 +139,7 @@ lookups, and manifest loading at `lifecycle` level.
 ```kotlin
 // settings.gradle.kts
 plugins {
-    id("dev.sajidali.compose-tvos") version "1.3.0"
+    id("dev.sajidali.compose-tvos") version "1.4.0"
 }
 
 composeTvos {

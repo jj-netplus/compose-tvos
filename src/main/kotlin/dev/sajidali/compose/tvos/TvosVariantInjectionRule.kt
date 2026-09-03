@@ -4,6 +4,7 @@ import org.gradle.api.artifacts.CacheableRule
 import org.gradle.api.artifacts.ComponentMetadataContext
 import org.gradle.api.artifacts.ComponentMetadataDetails
 import org.gradle.api.artifacts.ComponentMetadataRule
+import org.gradle.api.artifacts.VersionConstraint
 import org.gradle.api.attributes.Attribute
 import org.gradle.api.logging.Logger
 import org.gradle.api.logging.Logging
@@ -83,6 +84,11 @@ data class DiagnosticsSnapshot(
  * artifact-mapping match first, then group-mapping match, an umbrella-module check,
  * version resolution, variant discovery, and `addVariant` with mirrored attributes and a
  * dependency onto the resolved target coordinate.
+ *
+ * Since 1.4.0 the same rule also fires on the FORK's tvOS platform modules
+ * (`dev.sajidali.G:M-tvosarm64` etc., i.e. the targets the injected variants point at) and
+ * maps their dependencies on fork umbrellas (`dev.sajidali.G2:M2`) back to the official
+ * umbrellas (`org.jetbrains.G2:M2`) -- see [mapForkDependenciesToOfficial] for why.
  */
 @CacheableRule
 abstract class TvosVariantInjectionRule @Inject constructor(
@@ -111,6 +117,11 @@ abstract class TvosVariantInjectionRule @Inject constructor(
         val group = id.group
         val moduleName = id.module.name
         val artifactKey = "$group:$moduleName"
+
+        if (isForkPlatformModule(group, moduleName)) {
+            mapForkDependenciesToOfficial(metadata, "$group:$moduleName:${id.version}")
+            return
+        }
 
         val artifactMatch = params.artifactMappings[artifactKey]
         val (targetGroup, targetArtifact) = if (artifactMatch != null) {
@@ -245,6 +256,161 @@ abstract class TvosVariantInjectionRule @Inject constructor(
         injectTvosVariants(metadata, targetGroup, version, injectable)
     }
 
+    private val officialGroupByForkGroup: Map<String, String> by lazy {
+        params.groupMappings.entries.associate { (official, fork) -> fork to official }
+    }
+
+    private val officialArtifactByForkArtifact: Map<String, Pair<String, String>> by lazy {
+        params.artifactMappings.entries.associate { (official, fork) ->
+            "${fork.first}:${fork.second}" to official.split(":").let { it[0] to it[1] }
+        }
+    }
+
+    private val forkGroups: Set<String> by lazy {
+        params.groupMappings.values.toSet() + params.artifactMappings.values.map { it.first }
+    }
+
+    /**
+     * Distinguishes [officialCoordinateCache] entries produced under different plugin
+     * configuration. The companion-object cache is shared across every build that runs in the
+     * same Gradle daemon (see [officialCoordinateCache]'s own KDoc), but the DECISION
+     * [officialCoordinateFor] makes for a given fork coordinate depends on
+     * [Params.versionMappings], [Params.targetVersionOverride] and [Params.repositoryUrls] --
+     * two projects (or two settings-file edits reusing the same daemon) with different manifest
+     * overrides or repository lists must not share a cache entry, or the second one can be
+     * served a candidate that was only valid for the first one's configuration: the repository
+     * list matters because it changes whether [TvosVariantDiscovery.targetModuleExists] accepts
+     * or rejects a candidate, not just which artifact bytes get downloaded.
+     */
+    private val paramsFingerprint: String by lazy {
+        val mappings = params.versionMappings.entries
+            .sortedBy { it.key }
+            .joinToString(",") { (k, v) -> "$k=$v" }
+        val repos = params.repositoryUrls.joinToString(",")
+        "${params.targetVersionOverride.orEmpty()}|$mappings|$repos"
+    }
+
+    /**
+     * A tvOS platform module published by the fork, e.g. `dev.sajidali.compose.ui:ui-tvosarm64`:
+     * the module an injected variant's dependency (see [injectTvosVariants]) points at. Official
+     * platform modules (`org.jetbrains.compose.runtime:runtime-tvosarm64`) never match because
+     * their group is a mapping SOURCE, not a target.
+     */
+    private fun isForkPlatformModule(group: String, moduleName: String): Boolean =
+        group in forkGroups && TvosTargets.matchesTvosSuffix(moduleName)
+
+    /**
+     * 1.4.0 (shared-source-set metadata fix): rewrites every dependency of a fork tvOS platform
+     * module that points at a fork UMBRELLA (`dev.sajidali.G2:M2:forkVersion`) to the official
+     * umbrella it mirrors (`org.jetbrains.G2:M2:officialVersion`), for all of the module's
+     * variants. The official umbrella then receives its own injected tvOS variant from
+     * [execute] exactly as a directly declared dependency would (or, official-first, resolves
+     * to a genuine upstream tvOS variant), so the tvOS platform graph ends up with the same
+     * `org.jetbrains.*` node set as every other platform's graph.
+     *
+     * Why this is needed: Kotlin's granular metadata transformation
+     * (`SourceSetVisibilityProvider.getVisibleSourceSets`, KGP 2.4.10) decides which source sets
+     * of a dependency a shared source set such as `commonMain` may see by looking the dependency
+     * up -- by `group:module` of the SELECTED component -- in the compile classpath of EVERY
+     * platform compilation that source set participates in, and returns "nothing visible" as
+     * soon as one platform compilation does not contain it at all. Before 1.4.0 the injected
+     * variant handed resolution over to the fork's platform module, whose dependencies name the
+     * fork's own umbrellas, so `org.jetbrains.compose.ui:ui-graphics` (transitively requested by
+     * `ui`) existed in the iOS/JVM/JS graphs but only `dev.sajidali.compose.ui:ui-graphics` existed
+     * in the tvOS graphs: the transformation dropped `ui-graphics` (and every other transitive
+     * Compose module) from `compileCommonMainKotlinMetadata`'s classpath, while a module
+     * declared DIRECTLY in `commonMain` survived only because its official umbrella was itself
+     * the node in the tvOS graph. Patching `kotlin-project-structure-metadata.json` would not
+     * help: that file is only consulted after the presence check passes.
+     *
+     * Version handling: the official version is recovered through
+     * [ComposeVersions.officialVersionCandidates] (same-version convention first, then exact
+     * manifest keys targeting [forkVersion]); a candidate is accepted only if
+     * [ComposeVersions.resolveVersion] maps it back to exactly the fork version the edge already
+     * requested -- so the rewrite can never change which fork platform module ends up on the
+     * classpath -- and if the official coordinate is confirmed to exist on a configured
+     * repository ([TvosVariantDiscovery.targetModuleExists], cached like every other probe).
+     * Edges with no acceptable candidate (a fork-only module with no upstream twin, or a
+     * mapping that is not invertible) are left untouched, which is exactly the pre-1.4.0
+     * behavior for that one edge.
+     *
+     * Only fork platform modules are touched -- they are reachable solely through tvOS
+     * resolution -- so a consumer without tvOS targets sees byte-identical resolution, and a
+     * consumer's own explicitly declared `dev.sajidali.*` coordinates are never rewritten.
+     */
+    private fun mapForkDependenciesToOfficial(metadata: ComponentMetadataDetails, forkModule: String) {
+        metadata.allVariants { variant ->
+            variant.withDependencies { dependencies ->
+                dependencies.toList().forEach { dependency ->
+                    val official = officialCoordinateFor(
+                        dependency.group, dependency.name, dependency.versionConstraint, forkModule
+                    ) ?: return@forEach
+                    dependencies.removeAll { it.group == dependency.group && it.name == dependency.name }
+                    dependencies.add(official)
+                }
+            }
+        }
+    }
+
+    private fun officialCoordinateFor(
+        forkGroup: String,
+        forkName: String,
+        versionConstraint: VersionConstraint,
+        forkModule: String
+    ): String? {
+        if (TvosTargets.matchesTvosSuffix(forkName)) return null
+        val (officialGroup, officialName) = officialArtifactByForkArtifact["$forkGroup:$forkName"]
+            ?: ((officialGroupByForkGroup[forkGroup] ?: return null) to forkName)
+        val forkVersion = versionConstraint.requiredVersion
+            .ifEmpty { versionConstraint.strictVersion }
+            .ifEmpty { versionConstraint.preferredVersion }
+            .ifEmpty { return null }
+        val edgeKey = "$forkGroup:$forkName:$forkVersion"
+        val key = "$paramsFingerprint::$edgeKey"
+        val decision = officialCoordinateCache.getOrPut(key) {
+            resolveOfficialCoordinate(officialGroup, officialName, forkVersion, edgeKey, forkModule) ?: NO_OFFICIAL_COORDINATE
+        }
+        return decision.takeIf { it != NO_OFFICIAL_COORDINATE }
+    }
+
+    private fun resolveOfficialCoordinate(
+        officialGroup: String,
+        officialName: String,
+        forkVersion: String,
+        forkCoordinate: String,
+        forkModule: String
+    ): String? {
+        val candidates = ComposeVersions.officialVersionCandidates(
+            officialGroup, officialName, forkVersion, params.versionMappings
+        )
+        for (candidate in candidates) {
+            val forward = ComposeVersions.resolveVersion(
+                officialGroup, officialName, candidate, params.versionMappings, params.targetVersionOverride
+            )
+            if (forward != forkVersion) continue
+            val exists = TvosVariantDiscovery.targetModuleExists(
+                params.repositoryUrls, officialGroup, officialName, candidate, File(params.cacheDirPath),
+                if (params.verbose) logger else null, params.offline
+            )
+            if (!exists) continue
+            val official = "$officialGroup:$officialName:$candidate"
+            if (params.verbose) {
+                logger.lifecycle(
+                    "[ComposeTvosRedirect] Mapping transitive dependency of $forkModule back to the " +
+                        "official umbrella: $forkCoordinate -> $official"
+                )
+            }
+            return official
+        }
+        if (params.verbose) {
+            logger.lifecycle(
+                "[ComposeTvosRedirect] No official umbrella found for transitive dependency $forkCoordinate " +
+                    "of $forkModule (candidates: $candidates); leaving it as is"
+            )
+        }
+        return null
+    }
+
     /**
      * Fetches (and memoizes) the tvOS variants for `groupId:artifactId:version`, via
      * [TvosVariantDiscovery.discoverVariants]. Shared by both callers in [execute]: the
@@ -367,6 +533,17 @@ abstract class TvosVariantInjectionRule @Inject constructor(
         // instance field to actually memoize across components, mirroring the previous
         // settings-plugin-local `variantCache`.
         private val variantCache = ConcurrentHashMap<String, List<TvosVariant>>()
+
+        // 1.4.0: memoizes mapForkDependenciesToOfficial's per-edge decision (fork umbrella
+        // coordinate -> official umbrella coordinate, or NO_OFFICIAL_COORDINATE). The same fork
+        // umbrella is depended on by dozens of fork platform modules x variants, and the
+        // underlying existence probes are already cached, so this only saves repeated
+        // candidate evaluation and keeps the verbose log to one line per distinct edge. Keyed by
+        // `paramsFingerprint::forkGroup:forkName:forkVersion` (see [paramsFingerprint]), NOT just
+        // the edge, because this cache is shared across every build in the same Gradle daemon
+        // and the decision depends on that build's version mappings, override and repositories.
+        private val officialCoordinateCache = ConcurrentHashMap<String, String>()
+        private const val NO_OFFICIAL_COORDINATE = ""
 
         // Diagnostics bookkeeping (Task 5 / defect D1) moved to [TvosDiagnosticsBookkeeping]
         // in Task 10e -- see that object's KDoc for why: ComposeTvosRedirectPlugin's own
