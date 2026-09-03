@@ -43,7 +43,7 @@ pluginManagement {
 
 // 2. The plugins {} block applying the plugin comes after pluginManagement {}.
 plugins {
-    id("dev.sajidali.compose-tvos") version "1.3.0"
+    id("dev.sajidali.compose-tvos") version "1.4.0"
 }
 
 // 3. The composeTvos {} extension block comes after the plugins {} block that applies it.
@@ -81,6 +81,15 @@ As a control, confirm iOS (or another non-tvOS target) is completely unaffected:
 
 This configuration's output should contain zero `dev.sajidali` coordinates — the plugin only
 ever acts on tvOS-targeting configurations.
+
+Since 1.4.0, this all also works for a symbol your `commonMain` (or another shared source set
+spanning tvOS and another platform) only reaches *transitively* — for example depending on
+`foundation` and referencing `androidx.compose.ui.Modifier`, a symbol that only `ui` actually
+declares. You do not need to add a direct dependency on the module that happens to declare the
+symbol just to make it visible on the tvOS side; if the equivalent single-target
+`compileKotlinTvosArm64` compiles, the shared `compileCommonMainKotlinMetadata` compile should
+too. See [Shared source sets and the visibility identity
+gate](how-it-works.md#shared-source-sets-and-the-visibility-identity-gate) for the mechanism.
 
 ## What consumers of your library then need
 

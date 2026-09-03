@@ -891,6 +891,72 @@ object ComposeVersions {
 
     fun normalizeMappings(mappings: Map<String, String>): Map<String, String> =
         mappings.mapKeys { (key, _) -> if (!key.contains(":")) "*:$key" else key }
+
+    /**
+     * Inverse of [resolveVersion], used by [dev.sajidali.compose.tvos.TvosVariantInjectionRule]
+     * when it maps a fork platform module's dependency on a fork umbrella
+     * (`dev.sajidali.G:M:forkVersion`) back to the official umbrella it stands in for: the
+     * OFFICIAL versions that [resolveVersion] could have redirected to [forkVersion] for
+     * `groupId:artifactId`.
+     *
+     * The result always starts with [forkVersion] itself (the same-version convention, which
+     * is what holds for almost every fork artifact), followed by the exact-version mapping keys
+     * applicable to this module whose target is [forkVersion], highest version first. Wildcard
+     * keys (`1.10.*`) describe a whole family of official versions and are not invertible, so
+     * they contribute nothing here. Callers confirm each candidate by running [resolveVersion]
+     * forward again and by probing that the official coordinate actually exists, so this list
+     * is deliberately a superset of what will be accepted.
+     */
+    fun officialVersionCandidates(
+        groupId: String,
+        artifactId: String,
+        forkVersion: String,
+        versionMappings: Map<String, String>
+    ): List<String> {
+        val fromMappings = versionMappings.entries.asSequence()
+            .filter { (_, target) -> target == forkVersion }
+            .mapNotNull { (key, _) ->
+                val parts = key.split(":")
+                val pattern = parts.last()
+                val scopeMatches = when (parts.size) {
+                    3 -> parts[0] == groupId && parts[1] == artifactId
+                    2 -> parts[0] == "*" || parts[0] == groupId || matchesGroupPattern(groupId, parts[0])
+                    else -> false
+                }
+                pattern.takeIf { scopeMatches && it != "*" && !it.endsWith(".*") && it != forkVersion }
+            }
+            .distinct()
+            .sortedWith { a, b -> compareVersions(b, a) }
+            .toList()
+        return listOf(forkVersion) + fromMappings
+    }
+
+    /**
+     * Minimal version ordering for [officialVersionCandidates]: dot/dash-separated tokens are
+     * compared numerically when both are numbers and lexicographically otherwise; a version
+     * that ends where the other continues with a non-numeric token (`1.12.0` vs
+     * `1.12.0-alpha03`) is the higher one, mirroring how a release outranks its pre-releases.
+     */
+    internal fun compareVersions(a: String, b: String): Int {
+        val ta = a.split('.', '-')
+        val tb = b.split('.', '-')
+        for (i in 0 until maxOf(ta.size, tb.size)) {
+            val x = ta.getOrNull(i)
+            val y = tb.getOrNull(i)
+            if (x == null) return if (y!!.toIntOrNull() == null) 1 else -1
+            if (y == null) return if (x.toIntOrNull() == null) -1 else 1
+            val nx = x.toIntOrNull()
+            val ny = y.toIntOrNull()
+            val cmp = when {
+                nx != null && ny != null -> nx.compareTo(ny)
+                nx != null -> 1
+                ny != null -> -1
+                else -> x.compareTo(y)
+            }
+            if (cmp != 0) return cmp
+        }
+        return 0
+    }
 }
 
 /**

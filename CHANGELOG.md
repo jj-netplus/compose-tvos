@@ -4,6 +4,26 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [1.4.0]
+
+### Fixed
+- Shared source sets spanning tvOS and another platform (e.g. `commonMain` in an iosArm64 +
+  tvosArm64 project, or `appleMain`) now compile cleanly even when they only reach a Compose
+  module *transitively* (e.g. depending on `foundation`, which pulls in `ui`, which declares
+  `androidx.compose.ui.Modifier`). Previously `compileCommonMainKotlinMetadata` could fail with
+  hundreds of "Unresolved reference" errors for exactly this shape, even though the equivalent
+  single-target `compileKotlinTvosArm64` compiled fine. Root cause: Kotlin Gradle Plugin's
+  granular metadata transformation gates a shared source set's visibility into a dependency on
+  every participating platform compilation resolving the SAME `group:module` identity for it;
+  the fork's tvOS platform modules depended on other fork umbrellas
+  (`dev.sajidali.compose.ui:ui-graphics`) while every other platform resolved the official ones
+  (`org.jetbrains.compose.ui:ui-graphics`), so the gate dropped the dependency (and everything
+  reachable only through it) from the shared source set's classpath entirely. Fix: the same
+  component metadata rule now also rewrites a fork tvOS platform module's dependencies on other
+  fork umbrellas back to the official umbrella each one mirrors, so every platform ends up
+  resolving the identical `org.jetbrains.*` node. See `docs/how-it-works.md`'s "Shared source
+  sets and the visibility identity gate" section for the full mechanism.
+
 ## [1.3.0] - 2026-07-10
 
 ### Added
