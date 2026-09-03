@@ -1,19 +1,6 @@
 {
   "schema": 2,
-  "_comment": "Version override manifest for compose-tvos-redirect. Convention is same-version-as-requested; entries here only cover exceptions where the dev.sajidali.* fork is published at a different version than upstream. Keys: 'group:versionPattern', 'group.*:versionPattern', 'group:artifact:versionPattern', or '*:versionPattern'. Wildcard '1.10.*' matches any 1.10.x. 'gradlePlugin' (schema 2+) pins the version of the substituted dev.sajidali.compose:compose-gradle-plugin artifact used by the org.jetbrains.compose plugin-marker interception. Entries below reflect the actual tvos-publishing fork publish (task-8c) and the demo E2E reassessment (task-10c): material3/navigation-compose track the fork's own published alpha lines, while lifecycle/savedstate cover the older upstream versions the fork's own internal cross-library dependency edges still request (task-8c closure-audit WARN findings) versus what the fork actually republishes. 2026-08-25: CMP 1.12.0 — compose group republished as dev.sajidali 1.12.0 (same-version convention, no entry needed); fork-internal wildcard requests now land on 1.12.0; material3 1.12.0-alpha03 (JetBrains' 1.12.0 pairing) maps to the fork's 1.5.0-alpha22 (AOSP line, unchanged sources); components-resources 1.12.0 and compose-gradle-plugin 1.12.0 are republished from the compose-multiplatform fork (same-version convention; gradlePlugin 1.12.0).",
-  "mappings": {
-    "org.jetbrains.compose.material3:1.11.0-alpha07": "1.5.0-alpha22",
-    "org.jetbrains.androidx.navigation:navigation-compose:2.10.0-alpha02": "2.10.0-alpha05",
-    "org.jetbrains.androidx.lifecycle:2.9.*": "2.11.0",
-    "org.jetbrains.androidx.lifecycle:2.11.0-beta01": "2.11.0",
-    "org.jetbrains.androidx.savedstate:1.3.*": "1.5.0-alpha01",
-    "org.jetbrains.androidx.savedstate:1.4.*": "1.5.0-alpha01",
-    "org.jetbrains.androidx.navigation:2.9.*": "2.10.0-alpha05",
-    "org.jetbrains.compose.runtime:1.9.*": "1.12.0",
-    "org.jetbrains.compose.runtime:1.10.*": "1.12.0",
-    "org.jetbrains.compose.runtime:1.11.*": "1.12.0",
-    "org.jetbrains.compose.foundation:1.11.*": "1.12.0",
-    "org.jetbrains.compose.material3:1.12.0-alpha03": "1.5.0-alpha22"
-  },
+  "_comment": "Version manifest for compose-tvos-redirect. POLICY (2026-09-03): the fork mirrors JetBrains coordinates 1:1 -- for every org.jetbrains.X:Y:V we publish dev.sajidali.X:Y:V at the IDENTICAL version, differing only by the added tvOS klibs. There are therefore NO version mappings and there must never be any: 1.12 means 1.12, 1.11 means 1.11. Cross-version substitution (and especially stable->alpha) is forbidden, because the tvOS graph would then compile against a different API surface than every other target. A version the fork has not published must fail loudly naming the coordinate, not resolve to something else. Compose 1.12.0 is the supported floor; older lines are not back-published. 'gradlePlugin' is NOT a version mapping: it pins which dev.sajidali.compose:compose-gradle-plugin the org.jetbrains.compose plugin-marker interception substitutes, and is single-valued because only one Compose line is supported.",
+  "mappings": {},
   "gradlePlugin": "1.12.0"
 }

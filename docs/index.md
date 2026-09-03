@@ -67,6 +67,9 @@ See the full list of redirected dependency groups in
 ## Requirements
 
 - Gradle 8.0+
+- **Compose Multiplatform 1.12.0+.** The fork publishes JetBrains' exact versions for the 1.12
+  line only; older Compose lines are not back-published and will fail to resolve rather than being
+  silently substituted. See [Version policy](supported-versions.html#version-policy-exact-jetbrains-versions-no-mappings).
 - **Kotlin 2.3.20+ for consumer projects targeting tvOS.** The fork's published Compose/AndroidX
   and Koin `klib`s are compiled with Kotlin/Native `2.3.x` (`abi_version=2.3.0`) — an older
   Kotlin version's compiler is not ABI-compatible with these artifacts on tvOS targets. Non-tvOS

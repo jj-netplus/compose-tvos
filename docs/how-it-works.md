@@ -139,7 +139,7 @@ lookups, and manifest loading at `lifecycle` level.
 ```kotlin
 // settings.gradle.kts
 plugins {
-    id("dev.sajidali.compose-tvos") version "1.4.0"
+    id("dev.sajidali.compose-tvos") version "1.4.1"
 }
 
 composeTvos {

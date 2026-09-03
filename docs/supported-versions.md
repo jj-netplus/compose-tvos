@@ -62,64 +62,40 @@ or your own `versionMappings` for anything not covered by the same-version conve
 | Component | Published `dev.sajidali` version |
 |---|---|
 | `compose.{ui,foundation,runtime,animation,material,components}` | `1.12.0` |
-| `compose.material3` (own alpha line, independent of the COMPOSE version; the `compose.material3` shorthand (`1.11.0-alpha07`) and explicit `1.12.0-alpha03` requests map here — the stable `1.9.x` material3 line is **not** mapped, declare an alpha version) | `1.5.0-alpha22` |
+| `compose.material3` (JetBrains' pairing for the 1.12.0 Compose line) | `1.12.0-alpha03` |
 | `androidx.lifecycle.*` | `2.11.0` |
-| `androidx.navigation.*` (incl. `navigation-compose`) | `2.10.0-alpha05` |
-| `androidx.navigation3.*` (`navigation3-ui`) | `1.2.0-alpha04` |
+| `androidx.navigation.*` (incl. `navigation-compose`) | `2.10.0-alpha02` |
+| `androidx.navigation3.*` (`navigation3-ui`) | `1.2.0-alpha02` |
 | `androidx.navigationevent.*` (`navigationevent-compose`) | `1.1.1` |
 | `androidx.savedstate.*` (incl. `savedstate-compose`) | `1.5.0-alpha01` |
 | `compose-gradle-plugin` (the `org.jetbrains.compose` fork used by plugin-marker interception) | `1.12.0` |
 | `compose.material3.adaptive` (`adaptive`, `adaptive-layout`, `adaptive-navigation`, `adaptive-navigation3`) | `1.3.0-beta02` |
-| `material3-adaptive-navigation-suite` | `1.5.0-alpha22` |
+| `material3-adaptive-navigation-suite` | `1.12.0-alpha03` |
 | `androidx.window.window-core` (transitive dependency of `material3.adaptive`) | `1.6.0-alpha02` |
 | `androidx.tv` (`tv-material`) | `1.1.0-alpha01` |
 | `koin` (`koin-compose`, `koin-compose-viewmodel`) | `4.2.2` |
 | `coil3` (see [Requirements](#requirements) — needs Kotlin 2.4.x) | `3.6.1` |
 
-## How older Compose lines map via the manifest
+## Version policy: exact JetBrains versions, no mappings
 
-Most groups above follow the **same-version convention**: if you request
-`org.jetbrains.compose.foundation:1.12.0`, the plugin looks for
-`dev.sajidali.compose.foundation:foundation-tvosarm64:1.12.0` — same version string, no
-configuration needed.
+The fork mirrors JetBrains coordinates one-to-one. For every `org.jetbrains.X:Y:V` it publishes
+`dev.sajidali.X:Y:V` at the **identical version**, differing only by the added tvOS `klib`s. The
+version you request is the version you get.
 
-`compose.material3` and `androidx.navigation` (and a few older `androidx.lifecycle`/
-`androidx.savedstate` version lines) are exceptions: the fork tracks its own version line for
-these, or hasn't republished every historical upstream version. Those exceptions are resolved
-through the version-mapping manifest, whose `mappings` object keys can be:
+There are no version mappings, and there will not be any. A request for `1.12` resolves to `1.12`
+and a request for `1.11` resolves to `1.11` or fails. Cross-version substitution is forbidden,
+because your tvOS target would then compile against a different API surface than every other
+target in the same source set, and a stable-to-alpha substitution is worse still. If the fork has
+not published the version you asked for, the plugin fails and names the coordinate rather than
+quietly serving you something else.
 
-- `*:versionPattern` — matches any group
-- `group.*:versionPattern` — matches a group prefix
-- `group:versionPattern` — an exact group at a version pattern (e.g. `2.9.*`, `2.11.0-beta01`)
-- `group:artifact:versionPattern` — an exact group and artifact
+**Compose 1.12.0 is the supported floor.** Older Compose lines are not back-published. If you want
+tvOS, move to Compose 1.12.0 or newer; every library in the
+[community-verified table](library-authors.html#community-verified-libraries) did exactly that.
 
-For example, the manifest currently maps:
-
-```json
-{
-  "mappings": {
-    "org.jetbrains.compose.material3:1.11.0-alpha07": "1.5.0-alpha22",
-    "org.jetbrains.androidx.navigation:navigation-compose:2.10.0-alpha02": "2.10.0-alpha05",
-    "org.jetbrains.androidx.lifecycle:2.9.*": "2.11.0",
-    "org.jetbrains.androidx.lifecycle:2.11.0-beta01": "2.11.0",
-    "org.jetbrains.androidx.savedstate:1.3.*": "1.5.0-alpha01",
-    "org.jetbrains.androidx.savedstate:1.4.*": "1.5.0-alpha01",
-    "org.jetbrains.androidx.navigation:2.9.*": "2.10.0-alpha05",
-    "org.jetbrains.compose.runtime:1.9.*": "1.12.0",
-    "org.jetbrains.compose.runtime:1.10.*": "1.12.0",
-    "org.jetbrains.compose.runtime:1.11.*": "1.12.0",
-    "org.jetbrains.compose.foundation:1.11.*": "1.12.0",
-    "org.jetbrains.compose.material3:1.12.0-alpha03": "1.5.0-alpha22"
-  },
-  "gradlePlugin": "1.12.0"
-}
-```
-
-If you're requesting an official version not covered by any mapping and not covered by the
-same-version convention, add your own entry to `composeTvos.versionMappings` — it always wins
-over the manifest on key collision — or check whether the official artifact already ships a
-genuine tvOS `klib` at that version (in which case the plugin needs no mapping at all — see
-[official-first resolution](how-it-works.md#official-first-resolution)).
+The manifest still exists for one non-version reason: `gradlePlugin` pins which
+`dev.sajidali.compose:compose-gradle-plugin` the `org.jetbrains.compose` plugin-marker
+interception substitutes. It is single-valued because only one Compose line is supported.
 
 ## Not (yet) supported
 

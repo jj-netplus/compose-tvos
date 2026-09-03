@@ -4,6 +4,23 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-09-03
+
+### Changed
+- **The version manifest carries no mappings.** The fork now publishes JetBrains' exact versions
+  for every module on the Compose 1.12 line (`material3:1.12.0-alpha03`,
+  `navigation:2.10.0-alpha02`, `navigation3:1.2.0-alpha02`, alongside `compose:1.12.0`), so the
+  same-version convention covers everything and all 12 previous mapping entries are gone.
+- **No cross-version substitution, by policy.** A request for `1.12` resolves to `1.12`; a version
+  the fork has not published now fails loudly naming the coordinate instead of resolving to a
+  different version. Three of the removed entries served a *stable* request with an *alpha* build,
+  which meant the tvOS graph compiled against a different API surface than every other target.
+- **Compose Multiplatform 1.12.0 is the supported floor.** Older Compose lines are not
+  back-published. Consumers on 1.9/1.10/1.11 must upgrade.
+- `gradlePlugin` remains in the manifest. It is not a version mapping: it pins which
+  `compose-gradle-plugin` the `org.jetbrains.compose` marker interception substitutes.
+
+
 ## [1.4.0]
 
 ### Fixed
