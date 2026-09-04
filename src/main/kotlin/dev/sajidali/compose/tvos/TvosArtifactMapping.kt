@@ -10,6 +10,7 @@ import org.gradle.api.logging.Logger
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -67,7 +68,7 @@ object TvosVariantDiscovery {
     // Task 11 (dangling-metadata fix): memoizes targetModuleExists's per-coordinate answer,
     // exactly parallel to variantCache above -- a distinct map since an existence probe answers
     // a different question (does the .module file exist at all?) than a parsed variant list.
-    private val existenceCache = ConcurrentHashMap<String, Boolean>()
+    private val existenceCache = ConcurrentHashMap<String, ModuleExistence>()
     // v3: cache entries are now serialized as JSON (List<TvosVariant> via kotlinx-serialization)
     // instead of the bespoke pipe/comma-delimited format. Old v1/v2 caches are ignored
     // rather than migrated — a single cold network fetch repopulates v3.
@@ -498,22 +499,40 @@ object TvosVariantDiscovery {
     }
 
     /**
-     * Task 11: does `groupId:artifactId:version`'s `.module` file -- the OFFICIAL umbrella's
-     * `available-at` TARGET, not the umbrella itself -- actually exist on any configured
-     * repository? Shares the exact repository-URL list, memory+disk caching (SNAPSHOT versions
-     * excluded from the disk cache, same as [discoverVariants]), and offline semantics as the
-     * rest of this object: an existence result is exactly as cacheable as a parsed variant list,
-     * since it is likewise a genuine, repository-confirmed answer -- not a guess.
-     *
-     * Returns `true` (treated as existing/supported) when: the module was confirmed to exist on
-     * some configured repository, OR every probe attempt was inconclusive (a network error or
-     * other non-404 failure -- see [ProbeOutcome.Unknown] -- rather than a genuine miss), OR
-     * offline with nothing already cached (mirrors [discoverVariants]'s own offline degrade).
-     * Returns `false` ONLY when every configured repository gave a confirmed 404/absent answer.
-     * See [verifyOfficialSupport]'s KDoc for why this fallback direction is deliberately the
-     * opposite of the empty-fork-discovery fallback elsewhere in this plugin.
+     * Tri-state existence verdict for a module's `.module` file across the configured
+     * repositories -- see [probeTargetModuleExistence]. [Exists] and [Absent] are confirmed,
+     * repository-backed answers (and are cached); [Unknown] means no confirmed answer could be
+     * obtained (offline with nothing cached, or at least one repository failed to answer with a
+     * definitive 200/404 while none confirmed existence) and is never cached, so a transient
+     * outage stays retryable.
      */
-    fun targetModuleExists(
+    enum class ModuleExistence { Exists, Absent, Unknown }
+
+    /**
+     * Task 11 / D7: does `groupId:artifactId:version`'s `.module` file actually exist on any
+     * configured repository? Shares the exact repository-URL list, memory+disk caching (SNAPSHOT
+     * versions excluded from the disk cache, same as [discoverVariants]), and offline semantics
+     * as the rest of this object: a confirmed existence result is exactly as cacheable as a
+     * parsed variant list, since it is likewise a genuine, repository-confirmed answer -- not a
+     * guess.
+     *
+     * Aggregation across repositories: ANY confirmed 200 ends the search as
+     * [ModuleExistence.Exists]; a confirmed 404 on one repository does not end it (another mirror
+     * might still have it); the verdict is [ModuleExistence.Absent] only when EVERY configured
+     * repository answered 404; and it is [ModuleExistence.Unknown] when at least one repository
+     * failed to give a definitive answer (network error, timeout, 5xx, 401/403, exhausted
+     * redirect -- see [ProbeOutcome.Unknown]) while none confirmed existence, or when offline
+     * with nothing cached.
+     *
+     * D7 (fail-closed official rewrite): the cache key, in memory AND on disk, includes a
+     * fingerprint of [repositoryUrls]: a verdict is only meaningful relative to the repository
+     * list it was probed against, and both a warm daemon and the shared `~/.gradle` cache
+     * directory are routinely shared by builds with different repository lists. Callers decide
+     * what [ModuleExistence.Unknown] means for them: [targetModuleExists] (used by
+     * [verifyOfficialSupport]) reads it leniently as "exists", whereas
+     * `TvosVariantInjectionRule`'s fork-edge rewrite reads it as "do not rewrite".
+     */
+    fun probeTargetModuleExistence(
         repositoryUrls: List<String>,
         groupId: String,
         artifactId: String,
@@ -521,21 +540,23 @@ object TvosVariantDiscovery {
         cacheDir: File?,
         logger: Logger? = null,
         offline: Boolean = false
-    ): Boolean {
-        val cacheKey = "$groupId:$artifactId:$version"
+    ): ModuleExistence {
+        val coordinate = "$groupId:$artifactId:$version"
+        val fingerprint = repositoryFingerprint(repositoryUrls)
+        val memoryKey = "$fingerprint|$coordinate"
 
-        existenceCache[cacheKey]?.let { return it }
+        existenceCache[memoryKey]?.let { return it }
 
         if (!version.contains("SNAPSHOT") && cacheDir != null) {
-            readExistenceFromFileCache(cacheDir, cacheKey)?.let {
-                existenceCache[cacheKey] = it
+            readExistenceFromFileCache(cacheDir, coordinate, fingerprint)?.let {
+                existenceCache[memoryKey] = it
                 return it
             }
         }
 
         if (offline) {
-            logger?.info("[ComposeTvosRedirect] Offline: no cached existence probe for $cacheKey; assuming supported")
-            return true
+            logger?.info("[ComposeTvosRedirect] Offline: no cached existence probe for $coordinate; existence unknown")
+            return ModuleExistence.Unknown
         }
 
         // Mirrors discoverVariants's own repository-list looping, but existence needs a
@@ -547,8 +568,8 @@ object TvosVariantDiscovery {
         for (repoUrl in repositoryUrls) {
             when (probeModuleExists(repoUrl, groupId, artifactId, version, logger)) {
                 ProbeOutcome.Exists -> {
-                    cacheExistence(cacheDir, cacheKey, true, version)
-                    return true
+                    cacheExistence(cacheDir, coordinate, fingerprint, ModuleExistence.Exists, version)
+                    return ModuleExistence.Exists
                 }
                 ProbeOutcome.ConfirmedAbsent -> { /* keep checking remaining repositories */ }
                 ProbeOutcome.Unknown -> sawUnknown = true
@@ -558,20 +579,58 @@ object TvosVariantDiscovery {
         if (sawUnknown) {
             // At least one repository could not give a definitive answer: never cache this
             // (mirrors FetchOutcome.Failure never being cached) so a transient outage remains
-            // retryable, and fall back to "supported" per this function's documented contract.
-            return true
+            // retryable and can never freeze a wrong verdict into the cache.
+            return ModuleExistence.Unknown
         }
 
         // Every configured repository gave a confirmed 404/absent answer.
-        cacheExistence(cacheDir, cacheKey, false, version)
-        return false
+        cacheExistence(cacheDir, coordinate, fingerprint, ModuleExistence.Absent, version)
+        return ModuleExistence.Absent
     }
 
-    private fun cacheExistence(cacheDir: File?, cacheKey: String, exists: Boolean, version: String) {
-        existenceCache[cacheKey] = exists
+    /**
+     * Lenient boolean view of [probeTargetModuleExistence] for callers whose safe direction is
+     * "assume it exists" -- see [verifyOfficialSupport]'s KDoc for why that is the right
+     * fallback THERE. Returns `false` ONLY on a confirmed [ModuleExistence.Absent];
+     * [ModuleExistence.Unknown] (inconclusive probe, or offline with nothing cached) reads as
+     * `true`. Callers for which a wrong "exists" is the dangerous direction (D7: rewriting a fork
+     * dependency edge to an official coordinate that was never published) must call
+     * [probeTargetModuleExistence] directly and act only on a confirmed [ModuleExistence.Exists].
+     */
+    fun targetModuleExists(
+        repositoryUrls: List<String>,
+        groupId: String,
+        artifactId: String,
+        version: String,
+        cacheDir: File?,
+        logger: Logger? = null,
+        offline: Boolean = false
+    ): Boolean =
+        probeTargetModuleExistence(repositoryUrls, groupId, artifactId, version, cacheDir, logger, offline) !=
+            ModuleExistence.Absent
+
+    private fun cacheExistence(
+        cacheDir: File?,
+        coordinate: String,
+        fingerprint: String,
+        existence: ModuleExistence,
+        version: String
+    ) {
+        existenceCache["$fingerprint|$coordinate"] = existence
         if (!version.contains("SNAPSHOT") && cacheDir != null) {
-            writeExistenceToFileCache(cacheDir, cacheKey, exists)
+            writeExistenceToFileCache(cacheDir, coordinate, fingerprint, existence)
         }
+    }
+
+    /**
+     * Stable, filename-safe digest of a repository-URL list (order-sensitive, since probe order
+     * is), used to partition existence verdicts by the repository list they were obtained
+     * against. Mirrors the role `paramsFingerprint` plays for `TvosVariantInjectionRule`'s
+     * in-memory decision cache.
+     */
+    internal fun repositoryFingerprint(repositoryUrls: List<String>): String {
+        val digest = MessageDigest.getInstance("SHA-256").digest(repositoryUrls.joinToString("\n").toByteArray())
+        return digest.joinToString("") { "%02x".format(it) }.take(16)
     }
 
     /**
@@ -657,14 +716,14 @@ object TvosVariantDiscovery {
         }
     }
 
-    private fun readExistenceFromFileCache(cacheDir: File, cacheKey: String): Boolean? {
-        val cacheFile = getExistenceCacheFile(cacheDir, cacheKey)
+    private fun readExistenceFromFileCache(cacheDir: File, coordinate: String, fingerprint: String): ModuleExistence? {
+        val cacheFile = getExistenceCacheFile(cacheDir, coordinate, fingerprint)
         if (!cacheFile.exists()) return null
 
         return try {
             when (cacheFile.readText().trim()) {
-                "true" -> true
-                "false" -> false
+                "true" -> ModuleExistence.Exists
+                "false" -> ModuleExistence.Absent
                 else -> null
             }
         } catch (e: Exception) {
@@ -672,17 +731,22 @@ object TvosVariantDiscovery {
         }
     }
 
-    private fun writeExistenceToFileCache(cacheDir: File, cacheKey: String, exists: Boolean) {
-        val cacheFile = getExistenceCacheFile(cacheDir, cacheKey)
+    private fun writeExistenceToFileCache(cacheDir: File, coordinate: String, fingerprint: String, existence: ModuleExistence) {
+        val cacheFile = getExistenceCacheFile(cacheDir, coordinate, fingerprint)
         try {
             cacheFile.parentFile?.mkdirs()
-            cacheFile.writeText(exists.toString())
+            cacheFile.writeText((existence == ModuleExistence.Exists).toString())
         } catch (_: Exception) { }
     }
 
-    private fun getExistenceCacheFile(cacheDir: File, cacheKey: String): File {
-        val safeKey = cacheKey.replace(":", "_").replace(".", "_")
-        return File(cacheDir, "$CACHE_DIR_NAME/$safeKey.exists")
+    /**
+     * D7: the on-disk existence verdict is keyed by coordinate AND repository-list fingerprint
+     * (`<coordinate>.<fingerprint>.exists`), never by coordinate alone -- a verdict probed against
+     * one repository list must not be served to a build configured with a different one.
+     */
+    internal fun getExistenceCacheFile(cacheDir: File, coordinate: String, fingerprint: String): File {
+        val safeKey = coordinate.replace(":", "_").replace(".", "_")
+        return File(cacheDir, "$CACHE_DIR_NAME/$safeKey.$fingerprint.exists")
     }
 }
 

@@ -50,8 +50,11 @@ everything transitively reachable only through it, from `commonMain`'s metadata 
 Since 1.4.0, the same `ComponentMetadataRule` also rewrites the fork's own tvOS platform
 modules: every dependency of a `dev.sajidali.*` tvOS platform module that points at another fork
 umbrella is rewritten back to the OFFICIAL umbrella it mirrors (recovering the official version
-via the same version-mapping machinery described below, and confirming the coordinate actually
-exists before rewriting). The official umbrella then receives its own injected tvOS variant
+via the same version-mapping machinery described below, and rewriting only once a repository has
+*confirmed* the official coordinate exists and is usable for tvOS; since 1.4.2 an inconclusive
+probe or `--offline` with nothing cached leaves the edge pointing at the fork umbrella and is
+reported at end of build naming the coordinate, or fails the build under `strictMode`). The
+official umbrella then receives its own injected tvOS variant
 exactly as if it had been requested directly, so every participating platform compilation ends
 up resolving the identical `org.jetbrains.*` node for that dependency — satisfying the identity
 gate and letting Kotlin's normal PSM-driven visibility logic take over from there. This only
@@ -143,7 +146,7 @@ lookups, and manifest loading at `lifecycle` level.
 ```kotlin
 // settings.gradle.kts
 plugins {
-    id("dev.sajidali.compose-tvos") version "1.4.1"
+    id("dev.sajidali.compose-tvos") version "1.4.2"
 }
 
 composeTvos {

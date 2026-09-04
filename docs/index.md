@@ -25,7 +25,7 @@ tvOS yet.
 ```kotlin
 // settings.gradle.kts
 plugins {
-    id("dev.sajidali.compose-tvos") version "1.4.1"
+    id("dev.sajidali.compose-tvos") version "1.4.2"
 }
 ```
 

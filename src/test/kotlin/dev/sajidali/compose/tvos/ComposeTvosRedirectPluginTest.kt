@@ -801,13 +801,174 @@ class TvosVariantDiscoveryExistenceProbeTest {
             assertTrue(result, "an inconclusive (non-404) failure must fall back to 'supported', distinct from a confirmed 404")
             assertEquals(1, hits.get())
 
-            val cacheKey = "$groupId:$artifactId:$version"
-            val safeKey = cacheKey.replace(":", "_").replace(".", "_")
-            val cacheFile = File(cacheDir, "compose-tvos-redirect-cache-v4/$safeKey.exists")
-            assertFalse(cacheFile.exists(), "an inconclusive probe outcome must never be written to the disk cache")
+            assertEquals(emptyList(), existenceCacheFiles(cacheDir), "an inconclusive probe outcome must never be written to the disk cache")
         } finally {
             server.stop(0)
         }
+    }
+
+    // -- D7 (1.4.2): tri-state probeTargetModuleExistence ---------------------------------
+
+    @Test
+    fun `probeTargetModuleExistence returns Absent and caches it when every repository 404s`(@TempDir tempDir: File) {
+        TvosVariantDiscovery.clearCache()
+        val cacheDir = File(tempDir, "cache")
+
+        val server = statusServer(404)
+        try {
+            val repositoryUrls = listOf("http://127.0.0.1:${server.address.port}")
+            val verdict = TvosVariantDiscovery.probeTargetModuleExistence(
+                repositoryUrls, "dev.sajidali.compose.tristate", "tristate-tvosarm64", "1.0.0-absent", cacheDir
+            )
+            assertEquals(TvosVariantDiscovery.ModuleExistence.Absent, verdict)
+            assertEquals(1, existenceCacheFiles(cacheDir).size, "a confirmed absence must be cached to disk")
+        } finally {
+            server.stop(0)
+        }
+    }
+
+    @Test
+    fun `probeTargetModuleExistence returns Unknown when one repository 503s even if another 404s and never caches it`(
+        @TempDir tempDir: File
+    ) {
+        TvosVariantDiscovery.clearCache()
+        val cacheDir = File(tempDir, "cache")
+
+        val missing = statusServer(404)
+        val flaky = statusServer(503)
+        try {
+            val repositoryUrls = listOf(
+                "http://127.0.0.1:${missing.address.port}",
+                "http://127.0.0.1:${flaky.address.port}"
+            )
+            val verdict = TvosVariantDiscovery.probeTargetModuleExistence(
+                repositoryUrls, "dev.sajidali.compose.tristate", "tristate-tvosarm64", "1.0.0-unknown", cacheDir
+            )
+            assertEquals(TvosVariantDiscovery.ModuleExistence.Unknown, verdict)
+            assertEquals(emptyList(), existenceCacheFiles(cacheDir), "an inconclusive verdict must never be cached")
+
+            // The lenient boolean view still reads Unknown as "exists" (verifyOfficialSupport's contract).
+            assertTrue(
+                TvosVariantDiscovery.targetModuleExists(
+                    repositoryUrls, "dev.sajidali.compose.tristate", "tristate-tvosarm64", "1.0.0-unknown", cacheDir
+                )
+            )
+        } finally {
+            missing.stop(0)
+            flaky.stop(0)
+        }
+    }
+
+    @Test
+    fun `probeTargetModuleExistence returns Exists on a 200 and caches it`(@TempDir tempDir: File) {
+        TvosVariantDiscovery.clearCache()
+        val cacheDir = File(tempDir, "cache")
+
+        val server = statusServer(200)
+        try {
+            val repositoryUrls = listOf("http://127.0.0.1:${server.address.port}")
+            val verdict = TvosVariantDiscovery.probeTargetModuleExistence(
+                repositoryUrls, "dev.sajidali.compose.tristate", "tristate-tvosarm64", "1.0.0-exists", cacheDir
+            )
+            assertEquals(TvosVariantDiscovery.ModuleExistence.Exists, verdict)
+            assertEquals(1, existenceCacheFiles(cacheDir).size, "a confirmed existence must be cached to disk")
+        } finally {
+            server.stop(0)
+        }
+    }
+
+    @Test
+    fun `probeTargetModuleExistence returns Unknown offline with nothing cached and never contacts the repository`(
+        @TempDir tempDir: File
+    ) {
+        TvosVariantDiscovery.clearCache()
+        val cacheDir = File(tempDir, "cache")
+
+        val (server, hits) = countingStatusServer(200)
+        try {
+            val verdict = TvosVariantDiscovery.probeTargetModuleExistence(
+                listOf("http://127.0.0.1:${server.address.port}"),
+                "dev.sajidali.compose.tristate", "tristate-tvosarm64", "1.0.0-offline", cacheDir,
+                offline = true
+            )
+            assertEquals(TvosVariantDiscovery.ModuleExistence.Unknown, verdict)
+            assertEquals(0, hits.get(), "offline must never contact the repository")
+            assertEquals(emptyList(), existenceCacheFiles(cacheDir))
+        } finally {
+            server.stop(0)
+        }
+    }
+
+    @Test
+    fun `existence verdicts are partitioned by repository-list fingerprint on disk and in memory`(@TempDir tempDir: File) {
+        TvosVariantDiscovery.clearCache()
+        val cacheDir = File(tempDir, "cache")
+        val groupId = "dev.sajidali.compose.tristate"
+        val artifactId = "tristate-tvosarm64"
+        val version = "1.0.0-fingerprint"
+
+        val repoDir = File(tempDir, "repo")
+        val moduleFile = File(repoDir, "${groupId.replace('.', '/')}/$artifactId/$version/$artifactId-$version.module")
+        moduleFile.parentFile.mkdirs()
+        moduleFile.writeText("""{"variants": []}""")
+        val publishedRepo = listOf(repoDir.toURI().toString())
+
+        val missing = statusServer(404)
+        try {
+            val missingRepo = listOf("http://127.0.0.1:${missing.address.port}")
+            assertEquals(
+                TvosVariantDiscovery.ModuleExistence.Absent,
+                TvosVariantDiscovery.probeTargetModuleExistence(missingRepo, groupId, artifactId, version, cacheDir)
+            )
+            // Same coordinate, different repository list: the cached Absent must not be served.
+            assertEquals(
+                TvosVariantDiscovery.ModuleExistence.Exists,
+                TvosVariantDiscovery.probeTargetModuleExistence(publishedRepo, groupId, artifactId, version, cacheDir)
+            )
+            val files = existenceCacheFiles(cacheDir)
+            assertEquals(2, files.size, "one disk entry per repository list; got: $files")
+            val safeKey = "$groupId:$artifactId:$version".replace(":", "_").replace(".", "_")
+            assertTrue(
+                files.contains("$safeKey.${TvosVariantDiscovery.repositoryFingerprint(missingRepo)}.exists") &&
+                    files.contains("$safeKey.${TvosVariantDiscovery.repositoryFingerprint(publishedRepo)}.exists"),
+                "disk entries must carry the repository fingerprint; got: $files"
+            )
+
+            // Disk round trip under the right fingerprint only: clear memory, stop the server,
+            // and the 404 list's verdict must still be served from disk as Absent.
+            TvosVariantDiscovery.clearCache()
+            missing.stop(0)
+            assertEquals(
+                TvosVariantDiscovery.ModuleExistence.Absent,
+                TvosVariantDiscovery.probeTargetModuleExistence(missingRepo, groupId, artifactId, version, cacheDir)
+            )
+        } finally {
+            try { missing.stop(0) } catch (_: Exception) { }
+        }
+    }
+
+    private fun existenceCacheFiles(cacheDir: File): List<String> =
+        File(cacheDir, "compose-tvos-redirect-cache-v4").listFiles().orEmpty()
+            .map { it.name }.filter { it.endsWith(".exists") }.sorted()
+
+    private fun statusServer(status: Int): HttpServer = countingStatusServer(status).first
+
+    private fun countingStatusServer(status: Int): Pair<HttpServer, AtomicInteger> {
+        val hits = AtomicInteger()
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/") { exchange ->
+            hits.incrementAndGet()
+            if (status == 200) {
+                val body = """{"variants": []}""".toByteArray()
+                exchange.sendResponseHeaders(200, body.size.toLong())
+                exchange.responseBody.use { it.write(body) }
+            } else {
+                exchange.sendResponseHeaders(status, -1)
+            }
+            exchange.close()
+        }
+        server.start()
+        return server to hits
     }
 }
 

@@ -13,6 +13,10 @@ import org.gradle.api.logging.Logger
  *    or, in `strictMode`, a [GradleException] listing every one of them.
  *  - nothing eligible seen -> silent, regardless of verbosity (zero noise for non-tvOS
  *    projects is the whole point of the tvOS-target guard).
+ *  - D7 (1.4.2): unmapped fork edges ([DiagnosticsSnapshot.unmappedForkEdges]) -> a WARN block
+ *    naming every coordinate, or a [GradleException] in `strictMode`. Not gated on
+ *    [tvosTargetsDetected]: such a record can only ever be produced while resolving a fork tvOS
+ *    platform module, which is itself only reachable from a tvOS graph.
  *
  * Task 10d (Phase 4 closeout): before either the WARN block or the `strictMode` failure list is
  * built, [filterConflictLosers] drops empty-discovery entries for `group:module@version`
@@ -69,12 +73,20 @@ internal object DiagnosticsSummary {
             logger.lifecycle(suppressedLine(filtered.suppressed))
         }
 
-        if (filtered.kept.isEmpty() || !tvosTargetsDetected) return
+        val keptGaps = if (tvosTargetsDetected) filtered.kept else emptyList()
+        val unmapped = snapshot.unmappedForkEdges
+        if (keptGaps.isEmpty() && unmapped.isEmpty()) return
 
         if (strictMode) {
-            throw GradleException(strictFailureMessage(filtered.kept))
+            throw GradleException(
+                listOfNotNull(
+                    keptGaps.takeIf { it.isNotEmpty() }?.let(::strictFailureMessage),
+                    unmapped.takeIf { it.isNotEmpty() }?.let(::unmappedStrictFailureMessage)
+                ).joinToString("\n")
+            )
         }
-        logger.warn(warnBlock(filtered.kept))
+        if (keptGaps.isNotEmpty()) logger.warn(warnBlock(keptGaps))
+        if (unmapped.isNotEmpty()) logger.warn(unmappedWarnBlock(unmapped))
     }
 
     /**
@@ -123,6 +135,28 @@ internal object DiagnosticsSummary {
         val listed = emptyDiscoveries.joinToString("\n") { "  - ${it.sourceModule} -> ${it.targetCoordinate}" }
         return "[ComposeTvos] strictMode: tvOS variant discovery found nothing for " +
             "${emptyDiscoveries.size} redirect-eligible module(s):\n$listed"
+    }
+
+    private fun unmappedEntry(record: UnmappedForkEdgeRecord): String =
+        "  - ${record.forkCoordinate} (dependency of ${record.forkModule}) -> ${record.officialCoordinate}: ${record.reason}"
+
+    internal fun unmappedWarnBlock(unmapped: List<UnmappedForkEdgeRecord>): String {
+        val listed = unmapped.take(MAX_LISTED_MODULES).joinToString("\n", transform = ::unmappedEntry)
+        val remaining = unmapped.size - MAX_LISTED_MODULES
+        val moreLine = if (remaining > 0) "\n  ... +$remaining more" else ""
+        val repositories = unmapped.first().repositoryUrls.joinToString(", ")
+        return "[ComposeTvos] WARNING: ${unmapped.size} transitive dependency edge(s) of fork tvOS platform " +
+            "module(s) were left pointing at the fork umbrella because the official counterpart could not " +
+            "be confirmed (not rewritten to the official coordinate; shared source-set metadata compilation " +
+            "may not see these modules):\n$listed$moreLine\n" +
+            "Re-run with --refresh-dependencies once every configured repository is reachable " +
+            "(repositories: $repositories), or set composeTvos.strictMode=true to fail the build instead."
+    }
+
+    internal fun unmappedStrictFailureMessage(unmapped: List<UnmappedForkEdgeRecord>): String {
+        val listed = unmapped.joinToString("\n", transform = ::unmappedEntry)
+        return "[ComposeTvos] strictMode: the official counterpart of ${unmapped.size} transitive dependency " +
+            "edge(s) of fork tvOS platform module(s) could not be confirmed:\n$listed"
     }
 
     internal fun suppressedLine(suppressed: List<EmptyDiscoveryRecord>): String =

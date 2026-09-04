@@ -27,6 +27,96 @@ class DiagnosticsSummaryTest {
     private fun skipped(sourceModule: String) =
         SkippedAlreadySupportedRecord(sourceModule, targetCoordinate = sourceModule, skippedNativeTargets = listOf("tvos_arm64"))
 
+    private fun unmappedEdge(forkCoordinate: String) = UnmappedForkEdgeRecord(
+        forkModule = "dev.sajidali.compose.ui:ui-tvosarm64:1.12.0",
+        forkCoordinate = forkCoordinate,
+        officialCoordinate = forkCoordinate.replaceFirst("dev.sajidali.", "org.jetbrains."),
+        reason = "its existence could not be confirmed (a configured repository failed to answer)",
+        repositoryUrls = listOf("http://127.0.0.1:1/m2", "https://repo.maven.apache.org/maven2"),
+        offline = false
+    )
+
+    // -- D7 (1.4.2): unmapped fork edges --------------------------------------------------
+
+    @Test
+    fun `an unmapped fork edge is reported as a WARN naming the fork and official coordinates`() {
+        val edge = "dev.sajidali.androidx.navigationevent:navigationevent-compose:1.1.1"
+        val snapshot = DiagnosticsSnapshot(
+            injections = emptyList(),
+            emptyDiscoveries = emptyList(),
+            unmappedForkEdges = listOf(unmappedEdge(edge))
+        )
+        val logger = RecordingLogger()
+
+        DiagnosticsSummary.report(snapshot, tvosTargetsDetected = true, strictMode = false, verbose = false, logger = logger)
+
+        val warn = logger.warnMessages.single()
+        assertTrue(warn.contains(edge), "WARN must name the fork coordinate; got: $warn")
+        assertTrue(warn.contains("org.jetbrains.androidx.navigationevent:navigationevent-compose:1.1.1"), "WARN must name the official coordinate; got: $warn")
+        assertTrue(warn.contains("dev.sajidali.compose.ui:ui-tvosarm64:1.12.0"), "WARN must name the fork platform module; got: $warn")
+        assertTrue(warn.contains("http://127.0.0.1:1/m2"), "WARN must list the configured repositories; got: $warn")
+        assertTrue(warn.contains("strictMode"), "WARN must point at strictMode; got: $warn")
+    }
+
+    @Test
+    fun `an unmapped fork edge is reported even when tvosTargetsDetected is false`() {
+        val snapshot = DiagnosticsSnapshot(
+            injections = emptyList(),
+            emptyDiscoveries = emptyList(),
+            unmappedForkEdges = listOf(unmappedEdge("dev.sajidali.compose.ui:ui-graphics:1.12.0"))
+        )
+        val logger = RecordingLogger()
+
+        DiagnosticsSummary.report(snapshot, tvosTargetsDetected = false, strictMode = false, verbose = false, logger = logger)
+
+        assertEquals(1, logger.warnMessages.size, "an unmapped fork edge is tvOS-specific by construction; got: ${logger.warnMessages}")
+    }
+
+    @Test
+    fun `strictMode turns an unmapped fork edge into a build failure naming the coordinate`() {
+        val edge = "dev.sajidali.androidx.navigationevent:navigationevent-compose:1.1.1"
+        val snapshot = DiagnosticsSnapshot(
+            injections = emptyList(),
+            emptyDiscoveries = emptyList(),
+            unmappedForkEdges = listOf(unmappedEdge(edge))
+        )
+        val logger = RecordingLogger()
+
+        val failure = assertFailsWith<GradleException> {
+            DiagnosticsSummary.report(snapshot, tvosTargetsDetected = true, strictMode = true, verbose = false, logger = logger)
+        }
+        val message = failure.message.orEmpty()
+        assertTrue(message.contains("strictMode"), "got: $message")
+        assertTrue(message.contains(edge), "failure must name the fork coordinate; got: $message")
+        assertEquals(emptyList(), logger.warnMessages)
+    }
+
+    @Test
+    fun `strictMode failure lists both empty discoveries and unmapped fork edges`() {
+        val snapshot = DiagnosticsSnapshot(
+            injections = emptyList(),
+            emptyDiscoveries = listOf(emptyDiscovery("g:material-ripple:1.12.0")),
+            unmappedForkEdges = listOf(unmappedEdge("dev.sajidali.compose.ui:ui-graphics:1.12.0"))
+        )
+
+        val failure = assertFailsWith<GradleException> {
+            DiagnosticsSummary.report(snapshot, tvosTargetsDetected = true, strictMode = true, verbose = false, logger = RecordingLogger())
+        }
+        val message = failure.message.orEmpty()
+        assertTrue(message.contains("g:material-ripple:1.12.0"), "got: $message")
+        assertTrue(message.contains("dev.sajidali.compose.ui:ui-graphics:1.12.0"), "got: $message")
+    }
+
+    @Test
+    fun `no unmapped fork edges means no unmapped WARN`() {
+        val snapshot = DiagnosticsSnapshot(injections = listOf(injection("g:ui:1.12.0")), emptyDiscoveries = emptyList())
+        val logger = RecordingLogger()
+
+        DiagnosticsSummary.report(snapshot, tvosTargetsDetected = true, strictMode = false, verbose = false, logger = logger)
+
+        assertEquals(emptyList(), logger.warnMessages)
+    }
+
     // -- filterConflictLosers (pure filter logic) ----------------------------------------
 
     @Test

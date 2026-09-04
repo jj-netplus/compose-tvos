@@ -4,6 +4,26 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-09-04
+
+### Fixed
+- **The 1.4.0 fork-edge rewrite now fails closed (D7).** A fork tvOS platform module's dependency
+  on a fork umbrella (`dev.sajidali.G:M:V`) is rewritten to the official umbrella
+  (`org.jetbrains.G:M:V`) only when a configured repository *confirmed* that coordinate exists
+  and its tvOS coverage is confirmed too (the fork publishes tvOS variants at the same
+  `G:M:V`, or the official artifact's own tvOS variants and their `available-at` leaves are
+  real). Previously an inconclusive existence probe (timeout, 5xx, 401/403, DNS failure) and
+  `--offline` with nothing cached both counted as "exists", so one flaky repository was enough to
+  rewrite `dev.sajidali.androidx.navigationevent:navigationevent-compose:1.1.1` to an
+  `org.jetbrains.androidx.navigationevent:navigationevent-compose:1.1.1` that JetBrains never
+  published (`Could not find ... required by dev.sajidali.compose.ui:ui-tvosarm64:1.12.0`), and
+  the cacheable rule then froze that rewrite. Inconclusive edges are now left pointing at the
+  fork umbrella (the pre-1.4.0 shape), reported at end of build as a WARN naming the exact
+  coordinate, and turned into a build failure by `composeTvos.strictMode`.
+- Existence verdicts cached under `~/.gradle/compose-tvos-redirect-cache-v4/` are now keyed by
+  coordinate *and* a fingerprint of the configured repository list, so a verdict probed against
+  one repository list is never served to a build configured with a different one.
+
 ## [1.4.1] - 2026-09-03
 
 ### Changed

@@ -38,6 +38,7 @@ internal object TvosDiagnosticsBookkeeping {
     private val injections = ConcurrentHashMap<String, InjectionRecord>()
     private val emptyDiscoveries = ConcurrentHashMap<String, EmptyDiscoveryRecord>()
     private val skippedAlreadySupported = ConcurrentHashMap<String, SkippedAlreadySupportedRecord>()
+    private val unmappedForkEdges = ConcurrentHashMap<String, UnmappedForkEdgeRecord>()
 
     fun recordInjection(record: InjectionRecord) {
         injections.putIfAbsent(record.sourceModule, record)
@@ -49,6 +50,14 @@ internal object TvosDiagnosticsBookkeeping {
 
     fun recordSkippedAlreadySupported(record: SkippedAlreadySupportedRecord) {
         skippedAlreadySupported.putIfAbsent(record.sourceModule, record)
+    }
+
+    /**
+     * D7 (1.4.2): a fork umbrella edge left unmapped for an inconclusive reason -- keyed by the
+     * fork coordinate, so an edge shared by many fork platform modules is reported once.
+     */
+    fun recordUnmappedForkEdge(record: UnmappedForkEdgeRecord) {
+        unmappedForkEdges.putIfAbsent(record.forkCoordinate, record)
     }
 
     /**
@@ -86,9 +95,15 @@ internal object TvosDiagnosticsBookkeeping {
         injections.clear()
         emptyDiscoveries.clear()
         skippedAlreadySupported.clear()
+        unmappedForkEdges.clear()
     }
 
     /** Point-in-time read of the diagnostics bookkeeping accumulated so far this build. */
     fun diagnosticsSnapshot(): DiagnosticsSnapshot =
-        DiagnosticsSnapshot(injections.values.toList(), emptyDiscoveries.values.toList(), skippedAlreadySupported.values.toList())
+        DiagnosticsSnapshot(
+            injections.values.toList(),
+            emptyDiscoveries.values.toList(),
+            skippedAlreadySupported.values.toList(),
+            unmappedForkEdges.values.toList()
+        )
 }

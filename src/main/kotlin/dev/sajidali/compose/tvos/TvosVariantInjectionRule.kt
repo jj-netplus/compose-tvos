@@ -62,11 +62,31 @@ data class SkippedAlreadySupportedRecord(
     val skippedNativeTargets: List<String>
 )
 
+/**
+ * D7 (1.4.2, fail-closed official rewrite): a dependency edge of a fork tvOS platform module
+ * ([forkModule], e.g. `dev.sajidali.compose.ui:ui-tvosarm64:1.12.0`) onto a fork umbrella
+ * ([forkCoordinate]) that [TvosVariantInjectionRule.mapForkDependenciesToOfficial] deliberately
+ * left pointing at the fork because the official counterpart ([officialCoordinate]) could not be
+ * CONFIRMED usable -- as opposed to being confirmed absent, which is silent. [reason] says which
+ * part of the proof failed (existence unknown, offline with nothing cached, or no confirmed tvOS
+ * coverage). Reported at end of build as a WARN naming the exact coordinate, or as a build
+ * failure in `strictMode`.
+ */
+data class UnmappedForkEdgeRecord(
+    val forkModule: String,
+    val forkCoordinate: String,
+    val officialCoordinate: String,
+    val reason: String,
+    val repositoryUrls: List<String>,
+    val offline: Boolean
+)
+
 /** Immutable point-in-time read of [TvosVariantInjectionRule]'s diagnostics bookkeeping. */
 data class DiagnosticsSnapshot(
     val injections: List<InjectionRecord>,
     val emptyDiscoveries: List<EmptyDiscoveryRecord>,
-    val skippedAlreadySupported: List<SkippedAlreadySupportedRecord> = emptyList()
+    val skippedAlreadySupported: List<SkippedAlreadySupportedRecord> = emptyList(),
+    val unmappedForkEdges: List<UnmappedForkEdgeRecord> = emptyList()
 )
 
 /**
@@ -275,19 +295,22 @@ abstract class TvosVariantInjectionRule @Inject constructor(
      * configuration. The companion-object cache is shared across every build that runs in the
      * same Gradle daemon (see [officialCoordinateCache]'s own KDoc), but the DECISION
      * [officialCoordinateFor] makes for a given fork coordinate depends on
-     * [Params.versionMappings], [Params.targetVersionOverride] and [Params.repositoryUrls] --
-     * two projects (or two settings-file edits reusing the same daemon) with different manifest
-     * overrides or repository lists must not share a cache entry, or the second one can be
-     * served a candidate that was only valid for the first one's configuration: the repository
-     * list matters because it changes whether [TvosVariantDiscovery.targetModuleExists] accepts
-     * or rejects a candidate, not just which artifact bytes get downloaded.
+     * [Params.versionMappings], [Params.targetVersionOverride], [Params.repositoryUrls] and
+     * [Params.offline] -- two projects (or two settings-file edits reusing the same daemon) with
+     * different manifest overrides or repository lists must not share a cache entry, or the
+     * second one can be served a candidate that was only valid for the first one's
+     * configuration: the repository list matters because it changes whether
+     * [TvosVariantDiscovery.probeTargetModuleExistence] confirms or rejects a candidate, not just
+     * which artifact bytes get downloaded. D7: `offline` is part of the key too, since an
+     * `--offline` build in a warm daemon must re-derive (from the disk cache only) which edges it
+     * can confirm, and report its own reason for the ones it cannot.
      */
     private val paramsFingerprint: String by lazy {
         val mappings = params.versionMappings.entries
             .sortedBy { it.key }
             .joinToString(",") { (k, v) -> "$k=$v" }
         val repos = params.repositoryUrls.joinToString(",")
-        "${params.targetVersionOverride.orEmpty()}|$mappings|$repos"
+        "${params.targetVersionOverride.orEmpty()}|$mappings|$repos|offline=${params.offline}"
     }
 
     /**
@@ -328,11 +351,14 @@ abstract class TvosVariantInjectionRule @Inject constructor(
      * manifest keys targeting [forkVersion]); a candidate is accepted only if
      * [ComposeVersions.resolveVersion] maps it back to exactly the fork version the edge already
      * requested -- so the rewrite can never change which fork platform module ends up on the
-     * classpath -- and if the official coordinate is confirmed to exist on a configured
-     * repository ([TvosVariantDiscovery.targetModuleExists], cached like every other probe).
-     * Edges with no acceptable candidate (a fork-only module with no upstream twin, or a
-     * mapping that is not invertible) are left untouched, which is exactly the pre-1.4.0
-     * behavior for that one edge.
+     * classpath -- and only on the CONFIRMED proof described in [resolveOfficialCoordinate]
+     * (D7, 1.4.2): the official coordinate's existence was confirmed by a repository, never
+     * assumed, and its tvOS coverage was confirmed too. Edges with no acceptable candidate (a
+     * fork-only module with no upstream twin, or a mapping that is not invertible) are left
+     * untouched, which is exactly the pre-1.4.0 behavior for that one edge; when that happens
+     * because the proof was INCONCLUSIVE rather than negative, the edge is additionally recorded
+     * as an [UnmappedForkEdgeRecord] so the end-of-build summary names it (WARN, or a failure in
+     * `strictMode`).
      *
      * Only fork platform modules are touched -- they are reachable solely through tvOS
      * resolution -- so a consumer without tvOS targets sees byte-identical resolution, and a
@@ -368,39 +394,100 @@ abstract class TvosVariantInjectionRule @Inject constructor(
         val edgeKey = "$forkGroup:$forkName:$forkVersion"
         val key = "$paramsFingerprint::$edgeKey"
         val decision = officialCoordinateCache.getOrPut(key) {
-            resolveOfficialCoordinate(officialGroup, officialName, forkVersion, edgeKey, forkModule) ?: NO_OFFICIAL_COORDINATE
+            resolveOfficialCoordinate(forkGroup, forkName, forkVersion, officialGroup, officialName, edgeKey, forkModule)
         }
-        return decision.takeIf { it != NO_OFFICIAL_COORDINATE }
+        // Recorded on every lookup, not only on the memoizing one: the bookkeeping is reset per
+        // build while this cache spans the daemon, and each build must report its own gaps.
+        decision.unmapped?.let { TvosDiagnosticsBookkeeping.recordUnmappedForkEdge(it) }
+        return decision.official
     }
 
+    /**
+     * Memoized outcome of [resolveOfficialCoordinate] for one fork umbrella edge: the official
+     * coordinate to rewrite to, or `null` to leave the edge as is; [unmapped] is non-null only
+     * when the edge was left as is for an INCONCLUSIVE reason (see [UnmappedForkEdgeRecord]).
+     */
+    private data class OfficialEdgeDecision(
+        val official: String?,
+        val unmapped: UnmappedForkEdgeRecord?
+    )
+
+    /**
+     * D7 (1.4.2): decides whether the fork umbrella edge `forkGroup:forkName:forkVersion` may be
+     * rewritten to `officialGroup:officialName:<candidate>`, FAILING CLOSED. Before 1.4.2 the
+     * only guard was the lenient [TvosVariantDiscovery.targetModuleExists], which reads an
+     * inconclusive probe (timeout, 5xx, 401/403, DNS error) and `--offline` as "exists": one
+     * flaky repository was enough to rewrite
+     * `dev.sajidali.androidx.navigationevent:navigationevent-compose:1.1.1` to an
+     * `org.jetbrains.androidx.navigationevent:navigationevent-compose:1.1.1` JetBrains never
+     * published, and `@CacheableRule` then froze that rewrite into Gradle's metadata cache.
+     *
+     * A candidate is accepted only when ALL of the following hold:
+     *  1. [ComposeVersions.resolveVersion] maps it back to exactly [forkVersion] (same-version
+     *     policy; a rewrite can never change which fork platform module is selected).
+     *  2. [TvosVariantDiscovery.probeTargetModuleExistence] returns a confirmed
+     *     [TvosVariantDiscovery.ModuleExistence.Exists] for the official umbrella. `Unknown`
+     *     (including offline with nothing cached) is NOT accepted -- it is not a confirmed
+     *     absence either, so it is recorded as inconclusive.
+     *  3. [hasConfirmedTvosCoverage]: the official umbrella is actually usable for tvOS -- either
+     *     this rule will inject a fork tvOS variant into it (fork discovery for the SAME
+     *     `forkGroup:forkName:forkVersion` is non-empty), or the official umbrella's own tvOS
+     *     variants are real (non-empty, and every `available-at` leaf confirmed `Exists`).
+     *     Merely existing is not enough: `org.jetbrains.androidx.navigationevent:
+     *     navigationevent-compose:1.1.0` exists and advertises `tvos_arm64`, yet its leaf 404s.
+     *
+     * A confirmed `Absent` on every candidate leaves the edge as is silently (verbose log only),
+     * exactly as before. Any other rejection of a version-compatible candidate is inconclusive
+     * and yields an [UnmappedForkEdgeRecord] naming the exact coordinate.
+     */
     private fun resolveOfficialCoordinate(
+        forkGroup: String,
+        forkName: String,
+        forkVersion: String,
         officialGroup: String,
         officialName: String,
-        forkVersion: String,
         forkCoordinate: String,
         forkModule: String
-    ): String? {
+    ): OfficialEdgeDecision {
         val candidates = ComposeVersions.officialVersionCandidates(
             officialGroup, officialName, forkVersion, params.versionMappings
         )
+        val inconclusive = mutableListOf<Pair<String, String>>()
         for (candidate in candidates) {
             val forward = ComposeVersions.resolveVersion(
                 officialGroup, officialName, candidate, params.versionMappings, params.targetVersionOverride
             )
             if (forward != forkVersion) continue
-            val exists = TvosVariantDiscovery.targetModuleExists(
+            val official = "$officialGroup:$officialName:$candidate"
+            val existence = TvosVariantDiscovery.probeTargetModuleExistence(
                 params.repositoryUrls, officialGroup, officialName, candidate, File(params.cacheDirPath),
                 if (params.verbose) logger else null, params.offline
             )
-            if (!exists) continue
-            val official = "$officialGroup:$officialName:$candidate"
+            when (existence) {
+                TvosVariantDiscovery.ModuleExistence.Absent -> continue
+                TvosVariantDiscovery.ModuleExistence.Unknown -> {
+                    inconclusive += official to if (params.offline) {
+                        "offline and no cached existence verdict for it"
+                    } else {
+                        "its existence could not be confirmed (a configured repository failed to answer)"
+                    }
+                    continue
+                }
+                TvosVariantDiscovery.ModuleExistence.Exists -> Unit
+            }
+            if (!hasConfirmedTvosCoverage(forkGroup, forkName, forkVersion, officialGroup, officialName, candidate)) {
+                inconclusive += official to "it exists but no tvOS coverage could be confirmed for it " +
+                    "(fork discovery for $forkCoordinate returned nothing and the official artifact's own " +
+                    "tvOS variants are missing or unverified)"
+                continue
+            }
             if (params.verbose) {
                 logger.lifecycle(
                     "[ComposeTvosRedirect] Mapping transitive dependency of $forkModule back to the " +
                         "official umbrella: $forkCoordinate -> $official"
                 )
             }
-            return official
+            return OfficialEdgeDecision(official, null)
         }
         if (params.verbose) {
             logger.lifecycle(
@@ -408,7 +495,47 @@ abstract class TvosVariantInjectionRule @Inject constructor(
                     "of $forkModule (candidates: $candidates); leaving it as is"
             )
         }
-        return null
+        val unmapped = inconclusive.firstOrNull()?.let { (official, reason) ->
+            UnmappedForkEdgeRecord(forkModule, forkCoordinate, official, reason, params.repositoryUrls, params.offline)
+        }
+        return OfficialEdgeDecision(null, unmapped)
+    }
+
+    /**
+     * D7 proof step 3 (see [resolveOfficialCoordinate]): is the official umbrella
+     * `officialGroup:officialName:officialVersion` genuinely usable from a tvOS graph? True when
+     * either
+     *  - fork discovery for `forkGroup:forkName:forkVersion` is non-empty: this rule will then
+     *    inject those variants into the official umbrella when it fires on it (or skip them
+     *    because the official artifact already covers the target), so tvOS resolution through the
+     *    official node is guaranteed to have a variant to select; or
+     *  - the official umbrella's own tvOS variants are non-empty AND every `available-at` leaf
+     *    among them is confirmed [TvosVariantDiscovery.ModuleExistence.Exists] (inline variants
+     *    count as confirmed: there is no separate leaf to probe).
+     * Every lookup here is the same memoized [getVariants] / existence probe the rule performs
+     * anyway when it later fires on the official umbrella, so this adds no network round trip
+     * beyond what a healthy build already pays.
+     */
+    private fun hasConfirmedTvosCoverage(
+        forkGroup: String,
+        forkName: String,
+        forkVersion: String,
+        officialGroup: String,
+        officialName: String,
+        officialVersion: String
+    ): Boolean {
+        if (getVariants(forkGroup, forkName, forkVersion).isNotEmpty()) return true
+        val officialVariants = getVariants(officialGroup, officialName, officialVersion)
+        if (officialVariants.isEmpty()) return false
+        return officialVariants.all { variant ->
+            val leafGroup = variant.availableAtGroup
+            val leafVersion = variant.availableAtVersion
+            if (leafGroup == null || leafVersion == null) return@all true
+            TvosVariantDiscovery.probeTargetModuleExistence(
+                params.repositoryUrls, leafGroup, variant.artifactId, leafVersion, File(params.cacheDirPath),
+                if (params.verbose) logger else null, params.offline
+            ) == TvosVariantDiscovery.ModuleExistence.Exists
+        }
     }
 
     /**
@@ -535,15 +662,17 @@ abstract class TvosVariantInjectionRule @Inject constructor(
         private val variantCache = ConcurrentHashMap<String, List<TvosVariant>>()
 
         // 1.4.0: memoizes mapForkDependenciesToOfficial's per-edge decision (fork umbrella
-        // coordinate -> official umbrella coordinate, or NO_OFFICIAL_COORDINATE). The same fork
-        // umbrella is depended on by dozens of fork platform modules x variants, and the
-        // underlying existence probes are already cached, so this only saves repeated
+        // coordinate -> official umbrella coordinate, or none, plus the D7 inconclusive record).
+        // The same fork umbrella is depended on by dozens of fork platform modules x variants,
+        // and the underlying existence probes are already cached, so this only saves repeated
         // candidate evaluation and keeps the verbose log to one line per distinct edge. Keyed by
         // `paramsFingerprint::forkGroup:forkName:forkVersion` (see [paramsFingerprint]), NOT just
         // the edge, because this cache is shared across every build in the same Gradle daemon
         // and the decision depends on that build's version mappings, override and repositories.
-        private val officialCoordinateCache = ConcurrentHashMap<String, String>()
-        private const val NO_OFFICIAL_COORDINATE = ""
+        // An inconclusive (D7) decision is memoized too, bounding the re-probe cost of a flaky
+        // repository to one attempt per distinct edge per daemon; a daemon restart (or
+        // `--stop`) retries it.
+        private val officialCoordinateCache = ConcurrentHashMap<String, OfficialEdgeDecision>()
 
         // Diagnostics bookkeeping (Task 5 / defect D1) moved to [TvosDiagnosticsBookkeeping]
         // in Task 10e -- see that object's KDoc for why: ComposeTvosRedirectPlugin's own

@@ -10,7 +10,7 @@ Full documentation: https://sajidalidev.github.io/compose-tvos/
 ```kotlin
 // settings.gradle.kts
 plugins {
-    id("dev.sajidali.compose-tvos") version "1.4.1"
+    id("dev.sajidali.compose-tvos") version "1.4.2"
 }
 ```
 
@@ -164,7 +164,7 @@ The plugin works out of the box with sensible defaults. Full optional configurat
 ```kotlin
 // settings.gradle.kts
 plugins {
-    id("dev.sajidali.compose-tvos") version "1.4.1"
+    id("dev.sajidali.compose-tvos") version "1.4.2"
 }
 
 composeTvos {

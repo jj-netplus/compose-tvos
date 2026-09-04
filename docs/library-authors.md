@@ -43,7 +43,7 @@ pluginManagement {
 
 // 2. The plugins {} block applying the plugin comes after pluginManagement {}.
 plugins {
-    id("dev.sajidali.compose-tvos") version "1.4.1"
+    id("dev.sajidali.compose-tvos") version "1.4.2"
 }
 
 // 3. The composeTvos {} extension block comes after the plugins {} block that applies it.
