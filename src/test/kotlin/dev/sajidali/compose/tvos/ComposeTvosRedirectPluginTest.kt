@@ -900,6 +900,24 @@ class TvosVariantDiscoveryExistenceProbeTest {
     }
 
     @Test
+    fun `probeTargetModuleExistence returns Unknown for an empty repository list and never caches it`(
+        @TempDir tempDir: File
+    ) {
+        TvosVariantDiscovery.clearCache()
+        val cacheDir = File(tempDir, "cache")
+
+        val verdict = TvosVariantDiscovery.probeTargetModuleExistence(
+            emptyList(), "dev.sajidali.compose.tristate", "tristate-tvosarm64", "1.0.0-norepos", cacheDir
+        )
+        assertEquals(
+            TvosVariantDiscovery.ModuleExistence.Unknown,
+            verdict,
+            "nothing was probed, so 'every repository answered 404' must not be reported as a confirmed absence"
+        )
+        assertEquals(emptyList(), existenceCacheFiles(cacheDir), "an unprobed verdict must never be cached")
+    }
+
+    @Test
     fun `existence verdicts are partitioned by repository-list fingerprint on disk and in memory`(@TempDir tempDir: File) {
         TvosVariantDiscovery.clearCache()
         val cacheDir = File(tempDir, "cache")

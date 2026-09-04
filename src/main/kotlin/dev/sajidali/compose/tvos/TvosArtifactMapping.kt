@@ -521,8 +521,9 @@ object TvosVariantDiscovery {
      * might still have it); the verdict is [ModuleExistence.Absent] only when EVERY configured
      * repository answered 404; and it is [ModuleExistence.Unknown] when at least one repository
      * failed to give a definitive answer (network error, timeout, 5xx, 401/403, exhausted
-     * redirect -- see [ProbeOutcome.Unknown]) while none confirmed existence, or when offline
-     * with nothing cached.
+     * redirect -- see [ProbeOutcome.Unknown]) while none confirmed existence, when offline
+     * with nothing cached, or when [repositoryUrls] is empty (nothing was probed at all, so
+     * "every repository answered 404" would be vacuously true).
      *
      * D7 (fail-closed official rewrite): the cache key, in memory AND on disk, includes a
      * fingerprint of [repositoryUrls]: a verdict is only meaningful relative to the repository
@@ -556,6 +557,13 @@ object TvosVariantDiscovery {
 
         if (offline) {
             logger?.info("[ComposeTvosRedirect] Offline: no cached existence probe for $coordinate; existence unknown")
+            return ModuleExistence.Unknown
+        }
+
+        if (repositoryUrls.isEmpty()) {
+            // Nothing was probed, so "every repository answered 404" would be a vacuous truth:
+            // report (and never cache) Unknown instead of a fabricated confirmed-absent verdict.
+            logger?.info("[ComposeTvosRedirect] No repositories configured to probe $coordinate; existence unknown")
             return ModuleExistence.Unknown
         }
 
