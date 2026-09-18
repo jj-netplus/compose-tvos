@@ -27,5 +27,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 @ExperimentalFoundationApi
 actual val LocalBringIntoViewSpec: ProvidableCompositionLocal<BringIntoViewSpec> =
     staticCompositionLocalOf {
-        BringIntoViewSpec.DefaultBringIntoViewSpec
+        platformDefaultBringIntoViewSpec()
     }
+
+@OptIn(ExperimentalFoundationApi::class)
+internal expect fun platformDefaultBringIntoViewSpec(): BringIntoViewSpec
