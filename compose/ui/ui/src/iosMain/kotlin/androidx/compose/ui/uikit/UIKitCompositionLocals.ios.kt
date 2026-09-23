@@ -15,18 +15,3 @@
  */
 
 package androidx.compose.ui.uikit
-
-import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.InternalComposeUiApi
-import androidx.compose.ui.platform.EmptyTextInputContainer
-import androidx.compose.ui.platform.TextInputContainer
-
-/**
- * CompositionLocal providing the current [TextInputContainer] instance.
- *
- * This is used internally within the Compose UI system to manage text input behavior,
- * including creating and interacting with native or custom text input implementations.
- */
-@InternalComposeUiApi
-val LocalTextInputContainer =
-    staticCompositionLocalOf<TextInputContainer> { EmptyTextInputContainer }
