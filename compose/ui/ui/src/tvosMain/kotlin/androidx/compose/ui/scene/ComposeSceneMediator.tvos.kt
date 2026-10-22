@@ -53,9 +53,11 @@ import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.remote.RemoteFastScrollExitAnchor
 import androidx.compose.ui.input.remote.RemoteFastScrollNode
 import androidx.compose.ui.input.remote.RemoteSwipe
+import androidx.compose.ui.input.remote.RemoteSwipeContact
 import androidx.compose.ui.input.remote.RemoteSwipeDirection
 import androidx.compose.ui.input.remote.RemoteSwipeModifierNode
 import androidx.compose.ui.input.remote.RemoteSwipeOrigin
+import androidx.compose.ui.input.remote.newRemoteSwipeContact
 import androidx.compose.ui.navigationevent.TvBackNavigationEventInput
 import androidx.compose.ui.platform.AccessibilityMediator
 import androidx.compose.ui.platform.ApplicationIdleTimer
@@ -262,6 +264,9 @@ private class IndirectTouchState(
     val usesOracle: Boolean,
     var verdict: IndirectTouchVerdict,
 ) {
+    /** What the key events of this contact's swipe carry, momentum included. */
+    val contact: RemoteSwipeContact = newRemoteSwipeContact()
+
     /** Position the rest detection measures against, and when it was last left. */
     var restAnchor: Offset = origin
     var lastSignificantMoveTime: Double = startTimestamp
@@ -1741,10 +1746,11 @@ internal class ComposeSceneMediator(
     private fun emitBurstStep(burst: TvMomentumBurst, timestamp: Double, tag: String): Boolean {
         val key = burst.key
         swipeDebug { "$tag step ${burst.emitted + 1}/${burst.rows} t=${debugSeconds(timestamp)}" }
-        val consumed = onKeyboardEvent(KeyEvent(key, KeyEventType.KeyDown))
+        val consumed =
+            onKeyboardEvent(KeyEvent(key, KeyEventType.KeyDown, nativeEvent = burst.contact))
         // The KeyDown can cancel the burst re-entrantly, but the KeyUp is still owed to balance
         // it, so it is sent before checking whether the burst is still the one in progress.
-        onKeyboardEvent(KeyEvent(key, KeyEventType.KeyUp))
+        onKeyboardEvent(KeyEvent(key, KeyEventType.KeyUp, nativeEvent = burst.contact))
         // A dispatch runs key event handlers, which can dispose this mediator or cancel the burst.
         if (momentumBurst !== burst) return false
         if (!consumed) {
@@ -2148,8 +2154,9 @@ internal class ComposeSceneMediator(
             cancelMomentum("replaced")
             return
         }
-        val consumed = onKeyboardEvent(KeyEvent(key, KeyEventType.KeyDown))
-        onKeyboardEvent(KeyEvent(key, KeyEventType.KeyUp))
+        val consumed =
+            onKeyboardEvent(KeyEvent(key, KeyEventType.KeyDown, nativeEvent = state.contact))
+        onKeyboardEvent(KeyEvent(key, KeyEventType.KeyUp, nativeEvent = state.contact))
         if (cancellations != momentumCancellations) return
         if (consumed) swipeChain.onFocusMoved()
         // A swipe in the same direction takes over what the burst it replaces still owed.
@@ -2171,6 +2178,7 @@ internal class ComposeSceneMediator(
                 rows = rows,
                 tau = if (state.followsMomentumSwipe) MOMENTUM_CHAIN_TAU_S else MOMENTUM_TAU_S,
                 carried = carried,
+                contact = state.contact,
             )
         if (carried > 0) swipeDebug { "MOMENTUM carried=$carried" }
         burstSource = state
