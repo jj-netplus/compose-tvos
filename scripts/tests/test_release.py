@@ -25,7 +25,7 @@ class CentralTests(unittest.TestCase):
     def test_validate_bundle_then_reject_tampering(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / 'repo'
-            artifact = root / 'dev/sajidali/compose/ui/ui/1.0/ui-1.0.pom'
+            artifact = root / 'ch/netplus/tv/compose/ui/ui/1.0/ui-1.0.pom'
             artifact.parent.mkdir(parents=True)
             artifact.write_text('<project/>')
             Path(str(artifact) + '.asc').write_text('-----BEGIN PGP SIGNATURE-----\ntest')
@@ -48,7 +48,7 @@ class CentralTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             archive = Path(tmp) / 'bundle.zip'
             with zipfile.ZipFile(archive, 'w') as z:
-                z.writestr('dev/sajidali/a/1/a-1.pom', '<project/>')
+                z.writestr('ch/netplus/tv/a/1/a-1.pom', '<project/>')
             with self.assertRaisesRegex(ValueError, 'Missing companion'):
                 central.validate_bundle(archive)
 

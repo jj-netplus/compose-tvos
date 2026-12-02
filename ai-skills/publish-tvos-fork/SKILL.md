@@ -1,10 +1,10 @@
 ---
 name: publish-tvos-fork
-description: Use when publishing the tvOS fork's Compose Multiplatform artifacts (dev.sajidali.* coordinate root) — mavenLocal smoke-testing, the mandatory closure audit, staging a signed Maven Central Portal bundle, or diagnosing a publish failure on `tvos-main` / a `release-X.Y-tvos` branch. Specific to the dev.sajidali coordinate-root publish flow in this repository.
+description: Use when publishing the tvOS fork's Compose Multiplatform artifacts (ch.netplus.tv.* coordinate root) — mavenLocal smoke-testing, the mandatory closure audit, staging a signed Maven Central Portal bundle, or diagnosing a publish failure on `tvos-main` / a `release-X.Y-tvos` branch. Specific to the ch.netplus.tv coordinate-root publish flow in this repository.
 version: 1.1.0
 ---
 
-This skill publishes the tvOS fork's `dev.sajidali.*`-coordinate Compose Multiplatform
+This skill publishes the tvOS fork's `ch.netplus.tv.*`-coordinate Compose Multiplatform
 artifacts, in three stages: mavenLocal (fast, local, safe to repeat), the closure audit
 (mandatory gate before trusting a publish), and a staged/signed Central Portal bundle
 (dry-run preparation only — no upload). It never uploads anything itself.
@@ -31,7 +31,7 @@ The manual Central scripts are ledger-driven and per-module. Their versions come
 `tools/release/ledger.py <tag> --verify`, never edited by hand), passed as `--ledger <json>`
 or `$TVOS_LEDGER`. The ledger records, per library key, the exact JetBrains version (never
 an androidx number) and, per artifact, which tvOS targets upstream actually ships as usable
-leaf klibs and whether the `dev.sajidali` twin already exists on Central.
+leaf klibs and whether the `ch.netplus.tv` twin already exists on Central.
 
 The flow, in order:
 
@@ -107,8 +107,8 @@ it and getting exit 0.
 What it does: wraps the per-module `publish<Platform>PublicationToMavenLocal` tasks for the
 ledger-derived module list (see "Ledger-driven flow" above) with the fork's fixed property
 set —
-- `-Ppublication.coordinateRoot=dev.sajidali` (rewrites `org.jetbrains.compose.*` /
-  `org.jetbrains.androidx.*` group roots to `dev.sajidali.*`; everything after the root
+- `-Ppublication.coordinateRoot=ch.netplus.tv` (rewrites `org.jetbrains.compose.*` /
+  `org.jetbrains.androidx.*` group roots to `ch.netplus.tv.*`; everything after the root
   segment is untouched).
 - `-Pcompose.platforms=KotlinMultiplatform,TvosArm64,TvosSimulatorArm64`.
 - `-Pjetbrains.publication.libraries=<library keys of the selected modules>`.
@@ -133,7 +133,7 @@ skipped only when `-Ppublication.coordinateRoot` overrides the root. Expect to s
 `jbVerifyDependencyVersions SKIPPED` lines in the log — that is this gate working as intended,
 not a problem.
 
-**The Gradle plugin (not built here).** `dev.sajidali.compose:compose-gradle-plugin` (the tvOS-patched
+**The Gradle plugin (not built here).** `ch.netplus.tv.compose:compose-gradle-plugin` (the tvOS-patched
 `org.jetbrains.compose` Gradle plugin fork that `compose-tvos-redirect`'s plugin-marker
 interception substitutes to) is built and published from a **different** repository — this
 one (`compose-multiplatform-core`) has no `compose-gradle-plugin` subproject. Do not expect
@@ -149,7 +149,7 @@ echo "exit=$?"   # must be 0
 
 What it does: walks every tvOS-relevant variant (native-target attribute starting `tvos_`, or
 a `-tvos*`-suffixed platform-split module) of every `.module` under
-`~/.m2/repository/dev/sajidali/**`, and classifies each declared dependency:
+`~/.m2/repository/ch/netplus/tv/**`, and classifies each declared dependency:
 
 | Classification | Meaning |
 |---|---|
@@ -194,7 +194,7 @@ Required env vars (both optional — see "the known issue" below for what happen
 
 What it does, in order:
 1. **Publish** (same task/property set as `publish-tvos-fork.sh`, plus signing props) to real
-   `~/.m2`, then copy only the newly-published `dev/sajidali/**` subtree into an isolated
+   `~/.m2`, then copy only the newly-published `ch/netplus/tv/**` subtree into an isolated
    `build/central-staging-repo/` — never bundling unrelated pre-existing `~/.m2` content.
 2. **Validate completeness**: every module needs a sibling `-sources.jar` (hard failure if
    missing — the build already produces these) and a sibling `-javadoc.jar` (Central checks
@@ -250,13 +250,13 @@ JetBrains prefix means the coordinate still says what the artifact IS, and the q
 it is a build rather than a release. Dev versions are IMMUTABLE: never republish an existing
 one (Reposilite release repos answer 409 on redeploy, and consumers cache what they got).
 When `DEV_SUFFIX` is unset the script picks the version for you: it HEADs
-`<REPOSILITE_URL>/dev/sajidali/compose/ui/ui/<COMPOSE version>-dev.<date>.<N>/ui-<...>.pom`
+`<REPOSILITE_URL>/ch/netplus/tv/compose/ui/ui/<COMPOSE version>-dev.<date>.<N>/ui-<...>.pom`
 for N in 1..50 and takes the first N that answers 404, printing the choice. When `DEV_SUFFIX`
 IS set explicitly and that version is already on the server, the script aborts immediately,
 before the (long) build, instead of letting the 409 surface at upload time.
 
 **Known closure gap.** Twelve tvOS dependency edges of the current pins point at
-`org.jetbrains.androidx` coordinates whose `dev.sajidali` twins are not on Central at those
+`org.jetbrains.androidx` coordinates whose `ch.netplus.tv` twins are not on Central at those
 versions: `lifecycle-runtime-compose:2.9.6`, `savedstate:1.4.0` and `savedstate-compose:1.3.6`
 (the released twins are lifecycle `2.11.0` and savedstate `1.5.0-alpha01`). The audit reports
 them as `WARN` when another local version exists, and as `FAIL` otherwise. A clean CI
@@ -308,7 +308,7 @@ maven {
     name = "tvosDev"
     url = uri("https://maven.example.com/releases")
     credentials(PasswordCredentials::class)
-    content { includeGroupByRegex("dev\\.sajidali.*") }
+    content { includeGroupByRegex("ch\\.netplus\\.tv.*") }
 }
 ```
 
@@ -365,10 +365,10 @@ backup of the old branch tip (`git branch tvos-main-old-YYYYMMDD tvos-main`) bef
 
 | Symptom | Cause / fix |
 |---|---|
-| `jbVerifyDependencyVersions` fails: "Project with version X may not take a dependency on less-stable artifact Y" | The stability gate is firing for an `org.jetbrains`-root publish (expected — do NOT scope it off further), or the `onlyIf { JetBrainsPublication.coordinateRoot == "org.jetbrains" }` guard in `JetBrainsVerifyDependencyVersionsTask.kt` was lost in a merge/rebase. Confirm with `grep -c "jbVerifyDependencyVersions SKIPPED"` in the publish log — should be non-zero for a `dev.sajidali` publish. |
+| `jbVerifyDependencyVersions` fails: "Project with version X may not take a dependency on less-stable artifact Y" | The stability gate is firing for an `org.jetbrains`-root publish (expected — do NOT scope it off further), or the `onlyIf { JetBrainsPublication.coordinateRoot == "org.jetbrains" }` guard in `JetBrainsVerifyDependencyVersionsTask.kt` was lost in a merge/rebase. Confirm with `grep -c "jbVerifyDependencyVersions SKIPPED"` in the publish log — should be non-zero for a `ch.netplus.tv` publish. |
 | `compose:material3:adaptive:adaptive:compileCommonMainKotlinMetadata` fails: `Unresolved reference 'window'` | adaptive resolves `WindowSizeClass` from upstream `org.jetbrains.androidx.window:window-core` (Maven coordinate in its build-fork.gradle), which ships tvOS; the fork no longer builds or publishes window-core. Check that coordinate still resolves and still has tvOS variants at the pinned version. |
-| The `org.jetbrains.compose:org.jetbrains.compose.gradle.plugin` marker publication ends up depending on a `dev.sajidali.compose:compose-gradle-plugin` coordinate | This is the plugin-marker-suppression issue from the `compose-gradle-plugin` fork build (a **different** repo than this one — `gradle-plugins/` doesn't exist here). `java-gradle-plugin`'s auto-generated marker publication is keyed off the plugin-id string, not `project.group`, so a coordinate-root override on the implementation artifact does NOT automatically move the marker — it must be explicitly suppressed (`onlyIf` on tasks matching `*PluginMarkerMavenPublication*`, gated behind the same coordinate/group-override property check) in that other repo's `gradle-plugins/build.gradle.kts`. `compose-tvos-redirect`'s settings plugin relies on this marker staying under `org.jetbrains` and does its own substitution via `pluginManagement.resolutionStrategy.eachPlugin` — never on this marker pointing at the fork directly. |
-| Publish looks successful but a `dev.sajidali` artifact you expect is missing from `~/.m2` | Check `-Pjetbrains.publication.libraries` actually lists it (as selected from the release ledger), and re-run the closure audit; a `FAIL` finding will name the exact missing coordinate. |
+| The `org.jetbrains.compose:org.jetbrains.compose.gradle.plugin` marker publication ends up depending on a `ch.netplus.tv.compose:compose-gradle-plugin` coordinate | This is the plugin-marker-suppression issue from the `compose-gradle-plugin` fork build (a **different** repo than this one — `gradle-plugins/` doesn't exist here). `java-gradle-plugin`'s auto-generated marker publication is keyed off the plugin-id string, not `project.group`, so a coordinate-root override on the implementation artifact does NOT automatically move the marker — it must be explicitly suppressed (`onlyIf` on tasks matching `*PluginMarkerMavenPublication*`, gated behind the same coordinate/group-override property check) in that other repo's `gradle-plugins/build.gradle.kts`. `compose-tvos-redirect`'s settings plugin relies on this marker staying under `org.jetbrains` and does its own substitution via `pluginManagement.resolutionStrategy.eachPlugin` — never on this marker pointing at the fork directly. |
+| Publish looks successful but a `ch.netplus.tv` artifact you expect is missing from `~/.m2` | Check `-Pjetbrains.publication.libraries` actually lists it (as selected from the release ledger), and re-run the closure audit; a `FAIL` finding will name the exact missing coordinate. |
 | Closure audit reports many `WARN` entries | These are version mismatches: another local version exists, but the requested twin does not. Resolve matching versions through the release ledger; do not add shipped manifest mappings. |
 | `stage-central-bundle.sh` reports missing `.asc` signatures | Expected when `PUBLISH_SIGNING_KEY` is unset (unsigned dry-run mode) — re-run with real signing credentials before treating the bundle as upload-ready. |
 | `stage-central-bundle.sh`'s Step 1 fails partway through with klib/runtime version errors | See "The known issue" above — retry in a clean session (`./gradlew --stop` + clear configuration-cache dirs) before assuming a real regression. |

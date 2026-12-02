@@ -1,14 +1,14 @@
 #!/bin/bash
 
 ## Publishes the tvOS fork's Compose Multiplatform artifacts to mavenLocal under the
-## dev.sajidali.* coordinate root (see JetBrainsPublication.coordinateRoot /
+## ch.netplus.tv.* coordinate root (see JetBrainsPublication.coordinateRoot /
 ## `-Ppublication.coordinateRoot`), so a redirect-consuming project can resolve them.
 ##
 ## Ledger-driven and per-module. Versions come ONLY from the release ledger
 ## (compose-tvos-redirect/tools/release/release-ledger/<version>.json, `--ledger` or
 ## $TVOS_LEDGER); nothing here types a version. The module set comes from
 ## scripts/publish_set.py (ledger artifacts with no usable upstream tvOS klibs, minus those
-## whose dev.sajidali twin is already on Central, minus its NEVER_PUBLISH list), and each
+## whose ch.netplus.tv twin is already on Central, minus its NEVER_PUBLISH list), and each
 ## module is published by invoking its own publish<Platform>PublicationToMavenLocal tasks
 ## rather than the library-group aggregate `publishComposeJbToMavenLocal`, which is what
 ## `-Pjetbrains.publication.libraries` selects and which cannot express a single module.
@@ -107,7 +107,7 @@ if [ -n "$MODULES_OVERRIDE" ]; then
             if [ "$FORCE_MODULES" -eq 1 ]; then
                 echo "!!! WARNING: $m is NOT in the ledger-derived publish set; publishing it anyway" >&2
                 echo "!!!          because --force-modules was given. Its upstream either already ships" >&2
-                echo "!!!          usable tvOS klibs, or its dev.sajidali twin is already on Central," >&2
+                echo "!!!          usable tvOS klibs, or its ch.netplus.tv twin is already on Central," >&2
                 echo "!!!          or it is on the NEVER_PUBLISH list. Central will reject a re-upload." >&2
             else
                 echo "ERROR: --modules entry $m is not in the derived publish set (see table above)." >&2
@@ -120,12 +120,12 @@ if [ -n "$MODULES_OVERRIDE" ]; then
 fi
 if [ "${#MODULES[@]}" -eq 0 ]; then
     echo "ERROR: nothing to publish: every ledger artifact is either usable upstream, already" >&2
-    echo "       on Central as dev.sajidali, or on NEVER_PUBLISH. Use --ignore-central to see" >&2
+    echo "       on Central as ch.netplus.tv, or on NEVER_PUBLISH. Use --ignore-central to see" >&2
     echo "       the full rebuild set, or --modules with --force-modules." >&2
     exit 1
 fi
 
-COORDINATE_ROOT="dev.sajidali"
+COORDINATE_ROOT="ch.netplus.tv"
 PLATFORMS="KotlinMultiplatform,TvosArm64,TvosSimulatorArm64"
 # Per-module task set: mirrors what ComposePublishingTask.publishMultiplatform wires into the
 # aggregate (publish<Platform>PublicationToMavenLocal for KotlinMultiplatform plus each
@@ -145,7 +145,7 @@ done
 # configuration cache entry in a fresh daemon never re-runs configuration, so those objects
 # hold their defaults ("org.jetbrains") and the publish fails with e.g.
 #   Project with version 1.12.0 may not take a dependency on less-stable artifact
-#   dev.sajidali.androidx.navigation:navigation-compose:2.10.0-alpha05
+#   ch.netplus.tv.androidx.navigation:navigation-compose:2.10.0-alpha05
 # which is exactly the verbatim upstream pin a fork republish is meant to carry. A warm
 # daemon hides it (the object still holds the previously configured value), so this only
 # bites on the first publish after a daemon restart. Reproduced and confirmed 2026-09-01.

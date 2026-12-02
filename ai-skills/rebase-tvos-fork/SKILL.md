@@ -303,7 +303,7 @@ Then run steps 5–6 there too, sweep `git diff --name-only <fork point> vX.Y.0 
 tvOS counterparts (1.12: #3243's `withFrameGuard` in ComposeSceneMediator had to be mirrored), bump
 `VERSION_COMPOSE` in `scripts/publish-tvos-fork.sh` + `scripts/stage-central-bundle.sh`, and
 publish only the library groups JetBrains re-released (1.12.0: COMPOSE only — check the `.module`
-files on repo1.maven.org; companions already on Central under dev.sajidali cannot be re-uploaded).
+files on repo1.maven.org; companions already on Central under ch.netplus.tv cannot be re-uploaded).
 Keep dated backups (`tvos-main-old-YYYYMMDD`) before promoting — the publishing commits are part of
 `tvos-main` since 2026-09, so there is no separate branch to catch up.
 

@@ -5,7 +5,7 @@ the staged bundle, plus the consumer probe). Its WARN classification predates th
 no-mappings policy and must not be read as input to manifest `mappings`. Kept for reference
 only; do not add it to a release procedure.
 
-Audits the dependency closure of the dev.sajidali.* tvOS-relevant Gradle Module
+Audits the dependency closure of the ch.netplus.tv.* tvOS-relevant Gradle Module
 Metadata (.module) files published to a local Maven repository.
 
 For every tvOS-relevant variant (a variant whose attributes advertise a
@@ -14,7 +14,7 @@ one of the `-tvos*` platform-split modules), this script walks its declared
 `dependencies` and classifies each one:
 
   OK-INTERNAL                 the dependency's group starts with the audited prefix
-                               (e.g. dev.sajidali) and its module directory exists
+                               (e.g. ch.netplus.tv) and its module directory exists
                                locally at that exact version.
   OK-EXTERNAL-TVOS             the dependency is NOT under the audited prefix, but the
                                referenced group:module:version publishes tvOS klib
@@ -55,7 +55,7 @@ Exit status is non-zero if there is at least one FAIL or UNKNOWN.
 Usage:
     audit-tvos-closure.py [--repo-root PATH] [--group-prefix PREFIX]
 
-Both a Java-package-style prefix (dev.sajidali) and a path-style prefix (dev/sajidali)
+Both a Java-package-style prefix (ch.netplus.tv) and a path-style prefix (ch/netplus/tv)
 are accepted for --group-prefix; the script normalizes internally.
 """
 
@@ -151,7 +151,7 @@ class AuditResult:
 # ---------------------------------------------------------------------------
 
 def normalize_group_prefix(prefix: str) -> str:
-    """Accept either 'dev.sajidali' or 'dev/sajidali' and return the dotted form."""
+    """Accept either 'ch.netplus.tv' or 'ch/netplus/tv' and return the dotted form."""
     return prefix.replace("/", ".").strip(".")
 
 
@@ -218,9 +218,9 @@ def local_module_versions(repo_root: Path, group: str, module: str):
 
 def _rewrite(group: str, target_prefix_dotted: str) -> str:
     """Rewrite an org.jetbrains.compose.* / org.jetbrains.androidx.* group to its
-    dev.sajidali.* twin, e.g.:
-        org.jetbrains.compose.ui         -> dev.sajidali.compose.ui
-        org.jetbrains.androidx.lifecycle -> dev.sajidali.androidx.lifecycle
+    ch.netplus.tv.* twin, e.g.:
+        org.jetbrains.compose.ui         -> ch.netplus.tv.compose.ui
+        org.jetbrains.androidx.lifecycle -> ch.netplus.tv.androidx.lifecycle
     """
     if group.startswith("org.jetbrains."):
         remainder = group[len("org.jetbrains."):]
@@ -453,8 +453,8 @@ def main():
     )
     parser.add_argument(
         "--group-prefix",
-        default="dev/sajidali",
-        help="Group prefix to audit, dotted or path form (default: dev/sajidali)",
+        default="ch/netplus/tv",
+        help="Group prefix to audit, dotted or path form (default: ch/netplus/tv)",
     )
     args = parser.parse_args()
 

@@ -1,7 +1,7 @@
 #!/bin/bash
 
 ## Publishes the tvOS fork's Compose Multiplatform artifacts to a remote Reposilite
-## repository under the dev.sajidali.* coordinate root, stamped with a per-build dev
+## repository under the ch.netplus.tv.* coordinate root, stamped with a per-build dev
 ## qualifier so a consumer project can resolve a snapshot of this working tree without
 ## touching Maven Central.
 ##
@@ -138,7 +138,7 @@ fi
 
 source "$SCRIPT_DIR/tvos-versions.sh"
 
-COORDINATE_ROOT="dev.sajidali"
+COORDINATE_ROOT="ch.netplus.tv"
 PLATFORMS="KotlinMultiplatform,TvosArm64,TvosSimulatorArm64"
 
 # The token is written into a curl config document on stdin, never onto a command line.
@@ -155,11 +155,11 @@ remote_status() {
     echo "${status:-000}"
 }
 
-# Probes compose ui: runtime is upstream's artifact and never published under dev.sajidali (see
+# Probes compose ui: runtime is upstream's artifact and never published under ch.netplus.tv (see
 # JetBrainsPublication.upstreamTvosModules).
 probe_pom_url() {
     local version="${VERSION_COMPOSE}$1"
-    echo "$REPOSILITE_URL/dev/sajidali/compose/ui/ui/$version/ui-$version.pom"
+    echo "$REPOSILITE_URL/ch/netplus/tv/compose/ui/ui/$version/ui-$version.pom"
 }
 
 if [ "$NO_SUFFIX" = "1" ]; then
@@ -247,7 +247,7 @@ COMMON_ARGS=(
 )
 
 # Keep self-hosted CI output separate from the developer's Maven local repository.
-AUDIT_ARGS=(--group-prefix dev/sajidali)
+AUDIT_ARGS=(--group-prefix ch/netplus/tv)
 if [ -n "${TVOS_MAVEN_LOCAL:-}" ]; then
     COMMON_ARGS+=("-Dmaven.repo.local=$TVOS_MAVEN_LOCAL")
     AUDIT_ARGS+=(--repo-root "$TVOS_MAVEN_LOCAL")
@@ -337,12 +337,12 @@ echo "Step 3/3: publishing to $REPOSILITE_URL ..."
 # cannot hide behind a readable compose ui. Modules upstream already ships for tvOS (compose
 # runtime, navigation-common, navigation-runtime) are not published here, so none is a target.
 VERIFY_TARGETS=(
-    "COMPOSE|dev/sajidali/compose/ui|ui|$DEV_VERSION_COMPOSE"
-    "COMPOSE_MATERIAL3|dev/sajidali/compose/material3|material3|$DEV_VERSION_COMPOSE_MATERIAL3"
-    "COMPOSE_MATERIAL3_ADAPTIVE|dev/sajidali/compose/material3/adaptive|adaptive|$DEV_VERSION_COMPOSE_MATERIAL3_ADAPTIVE"
-    "NAVIGATION|dev/sajidali/androidx/navigation|navigation-compose|$DEV_VERSION_NAVIGATION"
-    "NAVIGATION_3|dev/sajidali/androidx/navigation3|navigation3-ui|$DEV_VERSION_NAVIGATION_3"
-    "TV_MATERIAL|dev/sajidali/androidx/tv|tv-material|$DEV_VERSION_TV_MATERIAL"
+    "COMPOSE|ch/netplus/tv/compose/ui|ui|$DEV_VERSION_COMPOSE"
+    "COMPOSE_MATERIAL3|ch/netplus/tv/compose/material3|material3|$DEV_VERSION_COMPOSE_MATERIAL3"
+    "COMPOSE_MATERIAL3_ADAPTIVE|ch/netplus/tv/compose/material3/adaptive|adaptive|$DEV_VERSION_COMPOSE_MATERIAL3_ADAPTIVE"
+    "NAVIGATION|ch/netplus/tv/androidx/navigation|navigation-compose|$DEV_VERSION_NAVIGATION"
+    "NAVIGATION_3|ch/netplus/tv/androidx/navigation3|navigation3-ui|$DEV_VERSION_NAVIGATION_3"
+    "TV_MATERIAL|ch/netplus/tv/androidx/tv|tv-material|$DEV_VERSION_TV_MATERIAL"
 )
 
 echo
@@ -373,7 +373,7 @@ depend on upstream Kotlin/kotlinx and androidx coordinates that only Central ser
         name = "tvosDev"
         url = uri("$REPOSILITE_URL")
         credentials(PasswordCredentials::class)
-        content { includeGroupByRegex("dev\\\\.sajidali.*") }
+        content { includeGroupByRegex("ch\\\\.netplus\\\\.tv.*") }
     }
 
 Gradle reads the tvosDev credentials from tvosDevUsername / tvosDevPassword in

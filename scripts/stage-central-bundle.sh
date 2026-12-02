@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-## Stages a SIGNED, LOCAL Maven Central Portal upload bundle for the dev.sajidali tvOS
+## Stages a SIGNED, LOCAL Maven Central Portal upload bundle for the ch.netplus.tv tvOS
 ## Compose Multiplatform fork -- DRY-RUN PREPARATION ONLY.
 ##
 ## THIS SCRIPT NEVER UPLOADS ANYTHING TO MAVEN CENTRAL. It stops after producing a bundle
@@ -46,18 +46,18 @@
 ## `-Pcompose.platforms=KotlinMultiplatform,TvosArm64,TvosSimulatorArm64` (as used by
 ## scripts/publish-tvos-fork.sh) does NOT restrict a published umbrella module's variant Set
 ## to just those three targets -- confirmed directly (task-8c) by inspecting published
-## `.module` files: every umbrella (e.g. `dev.sajidali.compose.ui:ui`) still carries full,
+## `.module` files: every umbrella (e.g. `ch.netplus.tv.compose.ui:ui`) still carries full,
 ## resolvable variants for the complete default JetBrains target set (android, desktop,
 ## iosArm64, iosSimulatorArm64, js, macosArm64, wasmJs) IN ADDITION TO the two tvOS targets.
 ## `-Pcompose.platforms` is additive (it adds tvOS on top of the default target set), not a
 ## restriction that removes non-tvOS targets from what gets built/published.
 ##
 ## Chosen policy for release one: SHIP AS-IS. This is harmless for the actual tvOS-redirect
-## use case: a non-tvOS consumer (iOS/Android/Desktop/etc.) NEVER sees a `dev.sajidali`
+## use case: a non-tvOS consumer (iOS/Android/Desktop/etc.) NEVER sees a `ch.netplus.tv`
 ## coordinate at all, because the `compose-tvos-redirect` plugin only ever substitutes
 ## dependencies for configurations belonging to a tvOS Kotlin target -- see
 ## ComposeTvosRedirectSettingsPlugin/TvosVariantInjectionRule in that repo. The non-tvOS
-## variants these `dev.sajidali` umbrella modules carry are simply unreachable dead weight
+## variants these `ch.netplus.tv` umbrella modules carry are simply unreachable dead weight
 ## from this project's perspective: they cost extra bytes in the published bundle and extra
 ## variants in the umbrella `.module` file, nothing else.
 ##
@@ -65,7 +65,7 @@
 ## own review process ever makes it worth the build-logic change): investigate whether
 ## AndroidX's `KotlinTarget`/`AndroidXComposeMultiplatformExtension` wiring has (or could
 ## gain) a genuinely EXCLUSIVE platform-restriction flag, as opposed to `compose.platforms`'
-## current additive behavior, so a `-Ppublication.coordinateRoot=dev.sajidali` build could
+## current additive behavior, so a `-Ppublication.coordinateRoot=ch.netplus.tv` build could
 ## produce umbrella modules containing ONLY the tvOS + common variants. This would need
 ## upstream buildSrc changes well beyond this script's scope (this script only stages what
 ## `publish-tvos-fork.sh`'s underlying Gradle task set already produces) and was
@@ -84,7 +84,7 @@
 ##   - Every published component ALSO needs a `-javadoc.jar`, even a non-Java one (Central's
 ##     validator checks for the file's PRESENCE, not its content, for non-Java/Kotlin/Native
 ##     artifacts). CONFIRMED MISSING: direct inspection of this fork's already-published
-##     mavenLocal tree (`~/.m2/repository/dev/sajidali/compose/ui/ui/1.12.0-beta01/` and
+##     mavenLocal tree (`~/.m2/repository/ch/netplus/tv/compose/ui/ui/1.12.0-beta01/` and
 ##     `.../ui-tvosarm64/1.12.0-beta01/`) shows `.jar`/`.klib`, `-sources.jar`, `.module`,
 ##     `.pom` -- and NO `-javadoc.jar` anywhere, for either the JVM-style umbrella artifact
 ##     or the native tvOS variant artifact. `MavenUploadHelper.kt` (read directly for this
@@ -152,7 +152,7 @@ if [ ! -f "$LEDGER" ]; then
     exit 1
 fi
 
-COORDINATE_ROOT="dev.sajidali"
+COORDINATE_ROOT="ch.netplus.tv"
 PLATFORMS="KotlinMultiplatform,TvosArm64,TvosSimulatorArm64"
 M2_REPO="${HOME}/.m2/repository"
 
@@ -224,7 +224,7 @@ if [ -n "$MODULES_OVERRIDE" ]; then
             if [ "$FORCE_MODULES" -eq 1 ]; then
                 echo "!!! WARNING: $m is NOT in the ledger-derived publish set; staging it anyway" >&2
                 echo "!!!          because --force-modules was given. Its upstream either already ships" >&2
-                echo "!!!          usable tvOS klibs, or its dev.sajidali twin is already on Central," >&2
+                echo "!!!          usable tvOS klibs, or its ch.netplus.tv twin is already on Central," >&2
                 echo "!!!          or it is on the NEVER_PUBLISH list. Central will reject a re-upload." >&2
                 # No ledger coordinate for a forced module: derive it from the project path the
                 # same way JetBrainsPublication.mavenGroupFor does, with the library version
@@ -247,7 +247,7 @@ if [ -n "$MODULES_OVERRIDE" ]; then
 fi
 if [ "${#MODULES[@]}" -eq 0 ]; then
     echo "ERROR: nothing to stage: every ledger artifact is either usable upstream, already" >&2
-    echo "       on Central as dev.sajidali, or on NEVER_PUBLISH. Use --ignore-central to see" >&2
+    echo "       on Central as ch.netplus.tv, or on NEVER_PUBLISH. Use --ignore-central to see" >&2
     echo "       the full rebuild set, or --modules with --force-modules." >&2
     exit 1
 fi
@@ -266,7 +266,7 @@ done
 # Intended bundle contents: for each module, the umbrella directory plus one leaf directory
 # per native target (<artifact>-<target lowercased>), all at the ledger version, under the
 # $COORDINATE_ROOT-rewritten group. This list, not a `find -name <version>` over ~/.m2, is
-# what Step 1b copies: ~/.m2/dev/sajidali also holds every previously released version and
+# what Step 1b copies: ~/.m2/ch/netplus/tv also holds every previously released version and
 # other fork groups, and Central rejects any coordinate it has already published.
 BUNDLE_DIRS=()
 i=0
@@ -308,7 +308,7 @@ done
 # configuration cache entry in a fresh daemon never re-runs configuration, so those objects
 # hold their defaults ("org.jetbrains") and the publish fails with e.g.
 #   Project with version 1.12.0 may not take a dependency on less-stable artifact
-#   dev.sajidali.androidx.navigation:navigation-compose:2.10.0-alpha05
+#   ch.netplus.tv.androidx.navigation:navigation-compose:2.10.0-alpha05
 # which is exactly the verbatim upstream pin a fork republish is meant to carry. A warm
 # daemon hides it (the object still holds the previously configured value), so this only
 # bites on the first publish after a daemon restart. Reproduced and confirmed 2026-09-01.
@@ -387,7 +387,7 @@ generated_javadoc=0
 
 # One iteration per published module directory (identified by its .pom file) --
 # a module directory holds one version of one artifact, e.g.
-# dev/sajidali/compose/ui/ui-tvosarm64/1.12.0/.
+# ch/netplus/tv/compose/ui/ui-tvosarm64/1.12.0/.
 while IFS= read -r -d '' pom_file; do
     module_dir="$(dirname "$pom_file")"
     base="${pom_file%.pom}"          # .../ui-tvosarm64-1.12.0
@@ -522,7 +522,7 @@ echo
 echo "# curl --request POST \\"
 echo "#   --header \"Authorization: Bearer \$CENTRAL_TOKEN\" \\"
 echo "#   --form bundle=@\"$BUNDLE_ZIP\" \\"
-echo "#   \"https://central.sonatype.com/api/v1/publisher/upload?name=dev.sajidali-compose-tvos-fork-$LEDGER_CMP_VERSION&publishingType=USER_MANAGED\""
+echo "#   \"https://central.sonatype.com/api/v1/publisher/upload?name=ch.netplus.tv-compose-tvos-fork-$LEDGER_CMP_VERSION&publishingType=USER_MANAGED\""
 echo
 echo "(USER_MANAGED means the upload lands in Central Portal's review UI for manual"
 echo "'Publish' confirmation rather than auto-publishing on validation success -- an extra,"

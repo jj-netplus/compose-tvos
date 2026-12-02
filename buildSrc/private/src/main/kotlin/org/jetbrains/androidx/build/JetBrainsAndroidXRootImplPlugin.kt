@@ -35,7 +35,7 @@ class JetBrainsAndroidXRootImplPlugin @Inject constructor(
 ) : Plugin<Project> {
     override fun apply(project: Project) {
         // Seed the published-coordinate root from a Gradle property so a publish run can
-        // swap org.jetbrains.* for an alternate namespace (e.g. dev.sajidali.*) without
+        // swap org.jetbrains.* for an alternate namespace (e.g. ch.netplus.tv.*) without
         // touching build logic. Must run before any subproject configures, so coordinate
         // rewriting in changeMavenCoordinatesToJetBrains() sees the right value.
         JetBrainsPublication.coordinateRoot =

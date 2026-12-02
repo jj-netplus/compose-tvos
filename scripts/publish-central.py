@@ -26,7 +26,7 @@ def validate_bundle(path):
         if len(names) != len(set(names)) or not any(n.endswith('.pom') for n in files):
             raise ValueError('Bundle is empty or has duplicate entries')
         for name in files:
-            if not name.startswith('dev/sajidali/') or '..' in name.split('/'):
+            if not name.startswith('ch/netplus/tv/') or '..' in name.split('/'):
                 raise ValueError('Unexpected bundle path: ' + name)
             if name.endswith(('.asc', '.md5', '.sha1')):
                 continue
