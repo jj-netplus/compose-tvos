@@ -1,0 +1,4 @@
+// Local builds publish unsigned: scripts/central_bundle.py signs the files a release uploads.
+allprojects {
+    tasks.withType(Sign).configureEach { enabled = false }
+}

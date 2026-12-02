@@ -1,0 +1,648 @@
+diff --git a/components/buildSrc/src/main/kotlin/CommonMavenProperties.kt b/components/buildSrc/src/main/kotlin/CommonMavenProperties.kt
+index 79380d3d..8df6887c 100644
+--- a/components/buildSrc/src/main/kotlin/CommonMavenProperties.kt
++++ b/components/buildSrc/src/main/kotlin/CommonMavenProperties.kt
+@@ -6,7 +6,8 @@ import org.gradle.kotlin.dsl.configure
+ fun Project.configureMavenPublication(
+     groupId: String,
+     artifactId: String,
+-    name: String
++    name: String,
++    description: String = name
+ ) {
+     extensions.configure<PublishingExtension> {
+         publications {
+@@ -22,6 +23,7 @@ fun Project.configureMavenPublication(
+ 
+                 pom {
+                     this.name.set(name)
++                    this.description.set(description)
+                     url.set("https://github.com/JetBrains/compose-multiplatform")
+                     licenses {
+                         license {
+@@ -29,6 +31,16 @@ fun Project.configureMavenPublication(
+                             url.set("http://www.apache.org/licenses/LICENSE-2.0.txt")
+                         }
+                     }
++                    scm {
++                        url.set("https://github.com/jj-netplus/compose-tvos")
++                        connection.set("scm:git:https://github.com/jj-netplus/compose-tvos.git")
++                    }
++                    developers {
++                        developer {
++                            id.set("jj-netplus")
++                            this.name.set("net+ TV")
++                        }
++                    }
+                 }
+             }
+         }
+diff --git a/components/gradle.properties b/components/gradle.properties
+index bd3745b0..b73faefe 100644
+--- a/components/gradle.properties
++++ b/components/gradle.properties
+@@ -10,15 +10,18 @@ android.useAndroidX=true
+ kotlin.version=2.4.20
+ kotlin.supported.version=2.2.20
+ agp.version=9.1.1
+-compose.version=1.12.10-alpha01+dev4472
+-deploy.version=9999.0.0-SNAPSHOT
++compose.version=1.13.0
++deploy.version=1.13.0
+ 
+ #Compose
+ org.jetbrains.compose.experimental.jscanvas.enabled=true
+ org.jetbrains.compose.experimental.macos.enabled=true
+ compose.desktop.verbose=true
+-compose.useMavenLocal=false
++compose.useMavenLocal=true
+ 
+ #Kotlin
+ kotlin.code.style=official
+ kotlin.js.webpack.major.version=4
++
++# tvOS fork: compose-tvos redirect plugin diagnostics (see settings.gradle.kts)
++tvos.redirect.verbose=false
+diff --git a/components/gradle/libs.versions.toml b/components/gradle/libs.versions.toml
+index 2ac333a9..ba58fd02 100644
+--- a/components/gradle/libs.versions.toml
++++ b/components/gradle/libs.versions.toml
+@@ -7,8 +7,8 @@ androidx-activity-compose = "1.13.0"
+ androidx-test = "1.8.0"
+ androidx-compose = "1.12.1"
+ kotlinx-browser = "0.5.0"
+-compose = "1.12.0"
+-material3 = "1.9.0"
++compose = "1.13.0"
++material3 = "1.13.0"
+ robolectric = "4.17"
+ 
+ [libraries]
+diff --git a/components/resources/demo/shared/build.gradle.kts b/components/resources/demo/shared/build.gradle.kts
+index 15e0c2b5..5a8cc2b6 100644
+--- a/components/resources/demo/shared/build.gradle.kts
++++ b/components/resources/demo/shared/build.gradle.kts
+@@ -18,7 +18,10 @@ kotlin {
+     jvm("desktop")
+     listOf(
+         iosArm64(),
+-        iosSimulatorArm64()
++        iosSimulatorArm64(),
++
++        tvosArm64(),
++        tvosSimulatorArm64(),
+     ).forEach { iosTarget ->
+         iosTarget.binaries.framework {
+             baseName = "shared"
+diff --git a/components/resources/library/build.gradle.kts b/components/resources/library/build.gradle.kts
+index f3d04cd9..82a93196 100644
+--- a/components/resources/library/build.gradle.kts
++++ b/components/resources/library/build.gradle.kts
+@@ -38,6 +38,10 @@ kotlin {
+     }
+     iosArm64()
+     iosSimulatorArm64()
++
++    tvosArm64()
++    tvosSimulatorArm64()
++
+     js {
+         browser {
+             testTask {
+@@ -88,6 +92,23 @@ kotlin {
+                 implementation(libs.compose.runtime)
+                 implementation(libs.compose.foundation)
+                 implementation(libs.kotlinx.coroutines.core)
++                // tvOS fork: the tvOS variants of org.jetbrains.compose.* are injected at
++                // resolution time by the compose-tvos redirect plugin (see settings.gradle.kts),
++                // but Kotlin's granular metadata transformation only trusts a library's static
++                // project-structure metadata. Transitive compose modules therefore get demoted
++                // for the shared source sets unless they are declared DIRECTLY here, so list
++                // every compose module this library's commonMain code actually touches.
++                val composeVersion = libs.versions.compose.get()
++                implementation(libs.compose.ui)
++                implementation("org.jetbrains.compose.ui:ui-graphics:$composeVersion")
++                implementation("org.jetbrains.compose.ui:ui-text:$composeVersion")
++                implementation("org.jetbrains.compose.ui:ui-unit:$composeVersion")
++                implementation("org.jetbrains.compose.ui:ui-util:$composeVersion")
++                implementation("org.jetbrains.compose.ui:ui-geometry:$composeVersion")
++                implementation("org.jetbrains.compose.foundation:foundation-layout:$composeVersion")
++                implementation("org.jetbrains.compose.animation:animation:$composeVersion")
++                implementation("org.jetbrains.compose.animation:animation-core:$composeVersion")
++                implementation("org.jetbrains.compose.runtime:runtime-saveable:$composeVersion")
+             }
+         }
+         val commonTest by getting {
+@@ -162,10 +183,15 @@ kotlin {
+     }
+ }
+ 
++// The module compiles against the official org.jetbrains.compose.* artifacts at compose.version
++// and is published at deploy.version, so its metadata declares the org.jetbrains.compose.*
++// dependencies verbatim. Consumers get the tvOS variants through the compose-tvos redirect
++// settings plugin.
+ configureMavenPublication(
+-    groupId = "org.jetbrains.compose.components",
++    groupId = (findProperty("publication.groupId") as String?) ?: "org.jetbrains.compose.components",
+     artifactId = "components-resources",
+-    name = "Resources for Compose JB"
++    name = "Resources for Compose JB",
++    description = "Compose Multiplatform resources library with tvOS support (ch.netplus.tv fork)"
+ )
+ 
+ apiValidation {
+diff --git a/components/resources/library/src/tvosMain/kotlin/org/jetbrains/compose/resources/ResourceEnvironment.ios.kt b/components/resources/library/src/tvosMain/kotlin/org/jetbrains/compose/resources/ResourceEnvironment.ios.kt
+new file mode 100644
+index 00000000..829e476b
+--- /dev/null
++++ b/components/resources/library/src/tvosMain/kotlin/org/jetbrains/compose/resources/ResourceEnvironment.ios.kt
+@@ -0,0 +1,27 @@
++package org.jetbrains.compose.resources
++
++import platform.Foundation.*
++import platform.UIKit.UIScreen
++import platform.UIKit.UIUserInterfaceStyle
++
++internal actual fun getSystemEnvironment(): ResourceEnvironment {
++    val locale = NSLocale.preferredLanguages.firstOrNull()
++        ?.let { NSLocale(it as String) }
++        ?: NSLocale.currentLocale
++
++    val languageCode = locale.languageCode
++    val regionCode = locale.objectForKey(NSLocaleCountryCode) as? String
++    val scriptCode = locale.scriptCode
++    val mainScreen = UIScreen.mainScreen
++    val isDarkTheme = mainScreen.traitCollection().userInterfaceStyle == UIUserInterfaceStyle.UIUserInterfaceStyleDark
++
++    //there is no an API to get a physical screen size and calculate a real DPI
++    val density = mainScreen.scale.toFloat()
++    return ResourceEnvironment(
++        language = LanguageQualifier(languageCode),
++        script = ScriptQualifier(scriptCode.orEmpty()),
++        region = RegionQualifier(regionCode.orEmpty()),
++        theme = ThemeQualifier.selectByValue(isDarkTheme),
++        density = DensityQualifier.selectByDensity(density)
++    )
++}
+\ No newline at end of file
+diff --git a/components/resources/library/src/tvosMain/kotlin/org/jetbrains/compose/resources/ResourceReader.tvos.kt b/components/resources/library/src/tvosMain/kotlin/org/jetbrains/compose/resources/ResourceReader.tvos.kt
+new file mode 100644
+index 00000000..85d82372
+--- /dev/null
++++ b/components/resources/library/src/tvosMain/kotlin/org/jetbrains/compose/resources/ResourceReader.tvos.kt
+@@ -0,0 +1,112 @@
++package org.jetbrains.compose.resources
++
++import kotlinx.cinterop.BetaInteropApi
++import kotlinx.cinterop.BooleanVar
++import kotlinx.cinterop.ObjCObjectVar
++import kotlinx.cinterop.addressOf
++import kotlinx.cinterop.alloc
++import kotlinx.cinterop.memScoped
++import kotlinx.cinterop.ptr
++import kotlinx.cinterop.usePinned
++import kotlinx.cinterop.value
++import org.jetbrains.skiko.OS
++import org.jetbrains.skiko.OSVersion
++import org.jetbrains.skiko.available
++import platform.Foundation.NSBundle
++import platform.Foundation.NSData
++import platform.Foundation.NSDirectoryEnumerationSkipsHiddenFiles
++import platform.Foundation.NSError
++import platform.Foundation.NSFileHandle
++import platform.Foundation.NSFileManager
++import platform.Foundation.NSURL
++import platform.Foundation.closeFile
++import platform.Foundation.fileHandleForReadingAtPath
++import platform.Foundation.readDataOfLength
++import platform.Foundation.seekToFileOffset
++import platform.posix.memcpy
++
++@ExperimentalResourceApi
++@OptIn(BetaInteropApi::class)
++internal actual fun getPlatformResourceReader(): ResourceReader = DefaultTvOSResourceReader
++
++@ExperimentalResourceApi
++internal object DefaultTvOSResourceReader : ResourceReader {
++    private val composeResourcesDir: String by lazy { findComposeResourcesPath() }
++
++    override suspend fun read(path: String): ByteArray {
++        val data = readData(getPathInBundle(path))
++        return ByteArray(data.length.toInt()).apply {
++            usePinned { memcpy(it.addressOf(0), data.bytes, data.length) }
++        }
++    }
++
++    override suspend fun readPart(path: String, offset: Long, size: Long): ByteArray {
++        val data = readData(getPathInBundle(path), offset, size)
++        return ByteArray(data.length.toInt()).apply {
++            usePinned { memcpy(it.addressOf(0), data.bytes, data.length) }
++        }
++    }
++
++    override fun getUri(path: String): String {
++        return NSURL.fileURLWithPath(getPathInBundle(path)).toString()
++    }
++
++    private fun readData(path: String): NSData {
++        return NSFileManager.defaultManager().contentsAtPath(path) ?: throw MissingResourceException(path)
++    }
++
++    private fun readData(path: String, offset: Long, size: Long): NSData {
++        val fileHandle = NSFileHandle.fileHandleForReadingAtPath(path) ?: throw MissingResourceException(path)
++        if (available(OS.Ios to OSVersion(major = 13))) {
++            memScoped {
++                val error = alloc<ObjCObjectVar<NSError?>>()
++                fileHandle.seekToOffset(offset.toULong(), error.ptr)
++                error.value?.let { err -> error(err.localizedDescription) }
++            }
++        } else {
++            fileHandle.seekToFileOffset(offset.toULong())
++        }
++        val result = fileHandle.readDataOfLength(size.toULong())
++        fileHandle.closeFile()
++        return result
++    }
++
++    private fun getPathInBundle(path: String): String {
++        return "$composeResourcesDir/$path"
++    }
++
++    /**
++     * Determines the path to the compose resources directory.
++     * It first searches for a "/Frameworks/'*'.framework/composeResources" directory in the main bundle directory.
++     * If no such directory exists, it defaults to a directory named "compose-resources" in the main bundle directory.
++     *
++     * @return The path to the compose resources directory as a string.
++     */
++    private fun findComposeResourcesPath(): String {
++        val mainBundle = NSBundle.mainBundle
++        val fm = NSFileManager.defaultManager()
++        val frameworkDirs = fm.findSubDirs(mainBundle.resourcePath + "/Frameworks") { it.endsWith(".framework") }
++        val frameworkResourcesDir = frameworkDirs.firstOrNull { frameworkDir ->
++            fm.findSubDirs(frameworkDir) { it.endsWith("composeResources") }.isNotEmpty()
++        }
++        val defaultDir = mainBundle.resourcePath + "/compose-resources"
++        return frameworkResourcesDir ?: defaultDir
++    }
++
++    private fun NSFileManager.findSubDirs(parentDir: String, filter: (String) -> Boolean): List<String> = memScoped {
++        if (!fileExistsAtPath(parentDir)) return emptyList()
++        val contents = contentsOfDirectoryAtURL(
++            url = NSURL(fileURLWithPath = parentDir),
++            includingPropertiesForKeys = null,
++            options = NSDirectoryEnumerationSkipsHiddenFiles,
++            error = null
++        ) ?: return emptyList()
++
++        contents.mapNotNull { url ->
++            val path = (url as? NSURL)?.path ?: return@mapNotNull null
++            val isDir = alloc<BooleanVar>()
++            val exist = fileExistsAtPath(path, isDir.ptr)
++            if (exist && isDir.value && filter(path)) path else null
++        }
++    }
++}
+\ No newline at end of file
+diff --git a/components/settings.gradle.kts b/components/settings.gradle.kts
+index 3874d18d..589109ad 100644
+--- a/components/settings.gradle.kts
++++ b/components/settings.gradle.kts
+@@ -27,6 +27,21 @@ pluginManagement {
+     }
+ }
+ 
++
++// tvOS fork: the resources library's tvosArm64/tvosSimulatorArm64 targets resolve
++// org.jetbrains.compose.* through the compose-tvos redirect settings plugin, exactly like a
++// consumer app does (the official artifacts have no tvOS variants; the fork republishes them as
++// ch.netplus.tv.compose.* at the same version). Pair with -Pcompose.useMavenLocal=true so a
++// locally published fork core and settings plugin are visible. The included ../gradle-plugins
++// build already provides the org.jetbrains.compose plugin, so the plugin-marker interception is
++// disabled.
++plugins { id("ch.netplus.tv.compose-tvos") version "2.0.0" }
++
++composeTvos {
++    interceptComposeGradlePlugin.set(false)
++    verbose.set(extra["tvos.redirect.verbose"] == "true")
++}
++
+ dependencyResolutionManagement {
+     repositories {
+         if (extra["compose.useMavenLocal"] == "true") {
+diff --git a/gradle-plugins/build.gradle.kts b/gradle-plugins/build.gradle.kts
+index a77ef072..1fcdba9a 100644
+--- a/gradle-plugins/build.gradle.kts
++++ b/gradle-plugins/build.gradle.kts
+@@ -1,3 +1,4 @@
++import org.gradle.api.publish.maven.tasks.AbstractPublishToMaven
+ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+ import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
+ import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
+@@ -10,7 +11,7 @@ plugins {
+ }
+ 
+ subprojects {
+-    group = BuildProperties.group
++    group = BuildProperties.group(project)
+     version = BuildProperties.deployVersion(project)
+ 
+     repositories {
+@@ -81,6 +82,25 @@ subprojects {
+                 }
+             }
+         }
++
++        // When publishing under an overridden group (-Ppublication.groupId), do NOT publish the
++        // Gradle "plugin marker" artifact (e.g. org.jetbrains.compose:org.jetbrains.compose.gradle.plugin),
++        // since its POM would point plugin-id resolution (id("org.jetbrains.compose") version "...")
++        // at the overridden group's coordinates for every consumer with this repository on their
++        // pluginManagement path - not just the redirect-aware ones. Consumer-side substitution for
++        // the fork is handled exclusively by the redirect settings plugin's pluginManagement
++        // interception, which does not need this marker. Default (no override) behavior is
++        // unchanged: the marker publication remains active, matching upstream.
++        if (project.findProperty("publication.groupId") != null) {
++            // Match on the task name (set at creation time, before the maven-publish plugin wires
++            // up its `publication` property) rather than `publication.name`, which is both unset
++            // yet at this point and discarded from the configuration-cache snapshot by execution time.
++            tasks.matching { it.name.contains("PluginMarkerMavenPublication") }
++                .withType<AbstractPublishToMaven>()
++                .configureEach {
++                    onlyIf("publication.groupId override: skipping plugin marker publication") { false }
++                }
++        }
+     }
+ 
+     tasks.withType<AbstractTestTask>().configureEach {
+@@ -107,6 +127,16 @@ fun Project.configureMavenPublication(
+                         url.set("http://www.apache.org/licenses/LICENSE-2.0.txt")
+                     }
+                 }
++                scm {
++                    url.set("https://github.com/jj-netplus/compose-tvos")
++                    connection.set("scm:git:https://github.com/jj-netplus/compose-tvos.git")
++                }
++                developers {
++                    developer {
++                        id.set("jj-netplus")
++                        name.set("net+ TV")
++                    }
++                }
+             }
+ 
+             customize()
+diff --git a/gradle-plugins/buildSrc/src/main/kotlin/BuildProperties.kt b/gradle-plugins/buildSrc/src/main/kotlin/BuildProperties.kt
+index cfbdca38..a476750a 100644
+--- a/gradle-plugins/buildSrc/src/main/kotlin/BuildProperties.kt
++++ b/gradle-plugins/buildSrc/src/main/kotlin/BuildProperties.kt
+@@ -8,9 +8,10 @@ import org.gradle.api.Project
+ // "Global" properties
+ object BuildProperties {
+     const val name = "JetBrains Compose Plugin"
+-    const val group = "org.jetbrains.compose"
+     const val website = "https://kotlinlang.org/compose-multiplatform/"
+     const val vcs = "https://github.com/JetBrains/compose-multiplatform"
++    fun group(project: Project): String =
++        (project.findProperty("publication.groupId") as? String) ?: "org.jetbrains.compose"
+     fun composeVersion(project: Project): String =
+         System.getenv("COMPOSE_GRADLE_PLUGIN_COMPOSE_VERSION")
+             ?: project.findProperty("compose.version") as String
+diff --git a/gradle-plugins/compose/src/main/kotlin/org/jetbrains/compose/resources/IosResources.kt b/gradle-plugins/compose/src/main/kotlin/org/jetbrains/compose/resources/IosResources.kt
+index 957f4832..9373c80f 100644
+--- a/gradle-plugins/compose/src/main/kotlin/org/jetbrains/compose/resources/IosResources.kt
++++ b/gradle-plugins/compose/src/main/kotlin/org/jetbrains/compose/resources/IosResources.kt
+@@ -29,7 +29,7 @@ internal fun Project.configureSyncIosComposeResources(
+ ) {
+     if (ComposeProperties.dontSyncResources(project).get()) {
+         logger.info(
+-            "Compose Multiplatform resource management for iOS is disabled: " +
++            "Compose Multiplatform resource management for Apple platforms (iOS, tvOS, macOS) is disabled: " +
+                     "'${ComposeProperties.SYNC_RESOURCES_PROPERTY}' value is 'false'"
+         )
+         return
+@@ -110,9 +110,9 @@ internal fun Project.configureSyncIosComposeResources(
+                     it.doFirst {
+                         if (specAttributes["resources"] != specAttr) error(
+                             """
+-                                |Kotlin.cocoapods.extraSpecAttributes["resources"] is not compatible with Compose Multiplatform's resources management for iOS.
++                                |Kotlin.cocoapods.extraSpecAttributes["resources"] is not compatible with Compose Multiplatform's resources management for Apple platforms.
+                                 |  * Recommended action: remove extraSpecAttributes["resources"] from '$buildFile' and run '$projectPath:podspec' once;
+-                                |  * Alternative action: turn off Compose Multiplatform's resources management for iOS by adding '${ComposeProperties.SYNC_RESOURCES_PROPERTY}=false' to your gradle.properties;
++                                |  * Alternative action: turn off Compose Multiplatform's resources management for Apple platforms by adding '${ComposeProperties.SYNC_RESOURCES_PROPERTY}=false' to your gradle.properties;
+                             """.trimMargin()
+                         )
+                     }
+@@ -159,8 +159,18 @@ private fun KotlinNativeTarget.isIosDeviceTarget(): Boolean =
+ private fun KotlinNativeTarget.isIosTarget(): Boolean =
+     isIosSimulatorTarget() || isIosDeviceTarget()
+ 
++private fun KotlinNativeTarget.isTvosSimulatorTarget(): Boolean =
++    konanTarget === KonanTarget.TVOS_X64 || konanTarget === KonanTarget.TVOS_SIMULATOR_ARM64
++
++private fun KotlinNativeTarget.isTvosDeviceTarget(): Boolean =
++    konanTarget === KonanTarget.TVOS_ARM64
++
++private fun KotlinNativeTarget.isTvosTarget(): Boolean =
++    isTvosSimulatorTarget() || isTvosDeviceTarget()
++
+ private fun KotlinNativeTarget.isMacTarget(): Boolean =
+     konanTarget === KonanTarget.MACOS_ARM64
+ 
++
+ private fun KotlinNativeTarget.isIosOrMacTarget(): Boolean =
+-    isIosTarget() || isMacTarget()
++    isIosTarget() || isMacTarget() || isTvosTarget()
+diff --git a/gradle-plugins/compose/src/main/kotlin/org/jetbrains/compose/resources/IosResourcesTasks.kt b/gradle-plugins/compose/src/main/kotlin/org/jetbrains/compose/resources/IosResourcesTasks.kt
+index cb91d1c9..0bf66fbe 100644
+--- a/gradle-plugins/compose/src/main/kotlin/org/jetbrains/compose/resources/IosResourcesTasks.kt
++++ b/gradle-plugins/compose/src/main/kotlin/org/jetbrains/compose/resources/IosResourcesTasks.kt
+@@ -26,7 +26,7 @@ internal abstract class SyncComposeResourcesForIosTask : DefaultTask() {
+         return this.orElse(noProvidedValue).map {
+             if (it == noProvidedValue) {
+                 error(
+-                    "Could not infer iOS target $attribute. Make sure to build " +
++                    "Could not infer Apple target $attribute. Make sure to build " +
+                             "via XCode (directly or via Kotlin Multiplatform Mobile plugin for Android Studio)"
+                 )
+             }
+@@ -119,6 +119,26 @@ private fun getRequestedKonanTargetsByXcode(platform: String, archs: List<String
+             })
+         }
+ 
++        // Add tvOS support
++        platform.startsWith("appletvos") -> {
++            targets.addAll(archs.map { arch ->
++                when (arch) {
++                    "arm64", "arm64e" -> KonanTarget.TVOS_ARM64
++                    else -> error("Unknown tvOS device arch: '$arch'")
++                }
++            })
++        }
++
++        platform.startsWith("appletvsimulator") -> {
++            targets.addAll(archs.map { arch ->
++                when (arch) {
++                    "arm64", "arm64e" -> KonanTarget.TVOS_SIMULATOR_ARM64
++                    "x86_64" -> KonanTarget.TVOS_X64
++                    else -> error("Unknown tvOS simulator arch: '$arch'")
++                }
++            })
++        }
++
+         platform.startsWith("macosx") -> {
+             targets.addAll(archs.map { arch ->
+                 when (arch) {
+@@ -139,6 +159,7 @@ private fun getRequestedKonanTargetsByXcode(platform: String, archs: List<String
+  * It's set in project.pbxproj
+  *
+  * SyncComposeResourcesForIosTask fails to work with it right now.
++ * (Note: Despite the name, this task handles all Apple platforms: iOS, tvOS, and macOS)
+  *
+  * Gradle attempts to create an output folder for SyncComposeResourcesForIosTask on our behalf,
+  * so we can't handle an exception when it occurs. Therefore, we make SyncComposeResourcesForIosTask
+diff --git a/gradle-plugins/compose/src/test/kotlin/org/jetbrains/compose/test/tests/integration/ResourcesTest.kt b/gradle-plugins/compose/src/test/kotlin/org/jetbrains/compose/test/tests/integration/ResourcesTest.kt
+index 2a786573..ea7a1bf3 100644
+--- a/gradle-plugins/compose/src/test/kotlin/org/jetbrains/compose/test/tests/integration/ResourcesTest.kt
++++ b/gradle-plugins/compose/src/test/kotlin/org/jetbrains/compose/test/tests/integration/ResourcesTest.kt
+@@ -1243,6 +1243,35 @@ class ResourcesTest : GradlePluginTestBase() {
+         }
+     }
+ 
++    @Test
++    fun tvosTestResources() {
++        Assumptions.assumeTrue(currentOS == OS.MacOS)
++        with(testProject("misc/appleResources")) {
++            file("build.gradle.kts").modify { content ->
++                content.replace(
++                    """
++                        |    iosX64()
++                        |    iosArm64()
++                        |    iosSimulatorArm64()
++                    """.trimMargin(),
++                    """
++                        |    tvosArm64()
++                        |    tvosSimulatorArm64()
++                    """.trimMargin()
++                )
++            }
++            file("src/iosMain").renameTo(file("src/tvosMain"))
++            gradle(":linkDebugTestTvosSimulatorArm64", "--dry-run").checks {
++                check.taskSkipped(":copyTestComposeResourcesForTvosSimulatorArm64")
++                check.taskSkipped(":linkDebugTestTvosSimulatorArm64")
++            }
++            gradle(":copyTestComposeResourcesForTvosSimulatorArm64").checks {
++                file("build/bin/tvosSimulatorArm64/debugTest/compose-resources/composeResources/appleresources.generated.resources/drawable/compose-multiplatform.xml").checkExists()
++                file("build/bin/tvosSimulatorArm64/debugTest/compose-resources/composeResources/appleresources.generated.resources/drawable/icon.xml").checkExists()
++            }
++        }
++    }
++
+     @Test
+     fun checkTestResources() {
+         with(testProject("misc/testResources")) {
+diff --git a/gradle-plugins/gradle.properties b/gradle-plugins/gradle.properties
+index 85314767..edd6bb11 100644
+--- a/gradle-plugins/gradle.properties
++++ b/gradle-plugins/gradle.properties
+@@ -8,8 +8,8 @@ kotlin.code.style=official
+ dev.junit.parallel=false
+ 
+ # Default version of Compose Libraries used by Gradle plugin
+-compose.version=1.12.10-alpha01+dev4472
+-compose.material3.version=1.9.0
++compose.version=1.13.0
++compose.material3.version=1.13.0
+ # The latest version of Kotlin compatible with compose.tests.compiler.version. Used only in tests/CI.
+ compose.tests.kotlin.version=2.4.20
+ # __SUPPORTED_GRADLE_VERSIONS__
+@@ -24,4 +24,4 @@ compose.tests.gradle-agp.exclude=9.3.1/9.2.0
+ 
+ # A version of Gradle plugin, that will be published,
+ # unless overridden by COMPOSE_GRADLE_PLUGIN_VERSION env var.
+-deploy.version=9999.0.0-SNAPSHOT
++deploy.version=1.13.0
+diff --git a/scripts/stage-central-bundle.sh b/scripts/stage-central-bundle.sh
+new file mode 100755
+index 00000000..b23f59a7
+--- /dev/null
++++ b/scripts/stage-central-bundle.sh
+@@ -0,0 +1,79 @@
++#!/bin/bash
++## Stages a signed Maven Central Portal bundle for the tvOS fork's compose-multiplatform
++## artifacts (ch.netplus.tv.compose.components:components-resources* and
++## ch.netplus.tv.compose:compose-gradle-plugin) out of ~/.m2, exactly like
++## compose-multiplatform-core's scripts/stage-central-bundle.sh does for the core fork.
++##
++## It NEVER uploads anything. Run the two mavenLocal publishes first:
++##   ./gradlew -p components -Pcompose.useMavenLocal=true \
++##       -Ppublication.groupId=ch.netplus.tv.compose.components :resources:library:publishToMavenLocal
++##   ./gradlew -p gradle-plugins -Ppublication.groupId=ch.netplus.tv.compose :compose:publishToMavenLocal
++## then:
++##   PUBLISH_SIGNING_PASSWORD=... ./scripts/stage-central-bundle.sh <version>
++## Signing uses the gpg keyring key FB85D8A8 (same key as the core fork bundle).
++set -euo pipefail
++
++VERSION="${1:?usage: $0 <version>   (e.g. 1.12.0)}"
++KEY_ID="${PUBLISH_SIGNING_KEY_ID:-FB85D8A8}"
++: "${PUBLISH_SIGNING_PASSWORD:?export PUBLISH_SIGNING_PASSWORD (gpg passphrase for $KEY_ID)}"
++
++ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
++M2_REPO="${HOME}/.m2/repository"
++STAGING="$ROOT_DIR/build/central-staging-repo"
++BUNDLE="$ROOT_DIR/build/central-bundle.zip"
++
++for flag in "$@"; do case "$flag" in --upload|--publish|--push) echo "refusing: this script never uploads" >&2; exit 1;; esac; done
++
++rm -rf "$STAGING" "$BUNDLE"; mkdir -p "$STAGING"
++
++echo "=== Step 1: copy the $VERSION version directories of the two artifact families out of ~/.m2 ==="
++found=0
++for base in ch/netplus/tv/compose/components ch/netplus/tv/compose/compose-gradle-plugin; do
++    [ -d "$M2_REPO/$base" ] || continue
++    while IFS= read -r -d '' vdir; do
++        rel="${vdir#$M2_REPO/}"
++        mkdir -p "$STAGING/$(dirname "$rel")"
++        cp -R "$vdir" "$STAGING/$rel"
++        found=$((found+1))
++    done < <(find "$M2_REPO/$base" -type d -name "$VERSION" -print0)
++done
++echo "  module version directories staged: $found"
++[ "$found" -gt 0 ] || { echo "nothing found at version $VERSION under ~/.m2/ch/netplus/tv/compose/{components,compose-gradle-plugin}" >&2; exit 1; }
++# a plugin marker must never be staged under an overridden group (the build suppresses it; double-check)
++find "$STAGING" -path '*gradle.plugin*' -print | grep . && { echo "plugin marker leaked into the bundle" >&2; exit 1; } || true
++find "$STAGING" -name 'maven-metadata-local.xml*' -delete
++
++echo "=== Step 2: sources/javadoc completeness (Central checks presence only) ==="
++generated=0
++while IFS= read -r -d '' pom; do
++    dir=$(dirname "$pom"); base=$(basename "$pom" .pom)
++    if ! ls "$dir/$base"-sources.jar >/dev/null 2>&1; then echo "  WARN no sources jar: $base"; fi
++    if ! ls "$dir/$base"-javadoc.jar >/dev/null 2>&1; then
++        tmp=$(mktemp -d); echo "Javadoc is not generated for this artifact." > "$tmp/README.txt"
++        (cd "$tmp" && zip -q "$dir/$base-javadoc.jar" README.txt); rm -rf "$tmp"; generated=$((generated+1))
++    fi
++done < <(find "$STAGING" -type f -name '*.pom' -print0)
++echo "  stub javadoc jars generated: $generated"
++
++echo "=== Step 3: sign every payload file with $KEY_ID and generate md5/sha1 ==="
++signed=0; sums=0
++while IFS= read -r -d '' f; do
++    case "$f" in *.asc|*.md5|*.sha1) continue;; esac
++    if [ ! -f "$f.asc" ]; then
++        gpg --batch --yes --pinentry-mode loopback --passphrase "$PUBLISH_SIGNING_PASSWORD" \
++            --local-user "$KEY_ID" --armor --detach-sign --output "$f.asc" "$f"
++        signed=$((signed+1))
++    fi
++    [ -f "$f.md5" ]  || { md5 -q "$f" > "$f.md5"; sums=$((sums+1)); }
++    [ -f "$f.sha1" ] || { shasum -a 1 "$f" | awk '{print $1}' > "$f.sha1"; sums=$((sums+1)); }
++done < <(find "$STAGING" -type f -print0)
++echo "  signatures created: $signed, checksum files created: $sums"
++sample=$(find "$STAGING" -name '*.pom' | head -1); gpg --verify "$sample.asc" "$sample" 2>&1 | grep -E 'Good signature' || { echo "signature verification failed" >&2; exit 1; }
++
++echo "=== Step 4: zip (Central Portal layout: repo-root-relative paths) ==="
++(cd "$STAGING" && zip -q -r "$BUNDLE" . -x "*.DS_Store")
++echo "  bundle: $BUNDLE ($(du -h "$BUNDLE" | cut -f1), $(unzip -Z1 "$BUNDLE" | wc -l | tr -d ' ') files)"
++echo "=== DONE (nothing uploaded). Manual next step:"
++echo "# curl --request POST --header \"Authorization: Bearer \$CENTRAL_TOKEN\" \\"
++echo "#   --form bundle=@\"$BUNDLE\" \\"
++echo "#   \"https://central.sonatype.com/api/v1/publisher/upload?name=ch.netplus.tv-compose-multiplatform-tvos-fork-$VERSION&publishingType=USER_MANAGED\""

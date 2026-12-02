@@ -1,0 +1,530 @@
+diff --git a/projects/build.gradle.kts b/projects/build.gradle.kts
+index c6f25147..80935252 100644
+--- a/projects/build.gradle.kts
++++ b/projects/build.gradle.kts
+@@ -43,13 +43,17 @@ allprojects {
+ 
+     val koinVersion: String by project
+ 
+-    group = "io.insert-koin"
++    group = "ch.netplus.tv.koin"
+     version = koinVersion
+ 
+     apply(plugin = "org.jetbrains.dokka")
++    // Empty javadoc jar (no dependsOn/from of Dokka output): Central validation requires a
++    // javadoc artifact to be present, but wiring it to dokkaGeneratePublicationHtml pulls every
++    // platform's compiled output (including targets this fork never publishes, e.g. Android) into
++    // every publish task's graph, since the jar is attached to all MavenPublications alike. An
++    // empty jar is the standard accepted pattern for KMP releases (cf. vanniktech's
++    // JavadocJar.Empty) and keeps unrelated targets out of the tvOS-only publish graph.
+     val javadocJar: TaskProvider<Jar> by tasks.registering(Jar::class) {
+-        dependsOn("dokkaGeneratePublicationHtml")
+         archiveClassifier.set("javadoc")
+-        from(layout.buildDirectory.dir("dokka/html"))
+     }
+ }
+\ No newline at end of file
+diff --git a/projects/compose/koin-compose-navigation3/build.gradle.kts b/projects/compose/koin-compose-navigation3/build.gradle.kts
+index bea69a9f..ff20dc82 100644
+--- a/projects/compose/koin-compose-navigation3/build.gradle.kts
++++ b/projects/compose/koin-compose-navigation3/build.gradle.kts
+@@ -35,12 +35,14 @@ kotlin {
+         binaries.executable()
+     }
+ 
+-    iosX64()
+     iosArm64()
+     iosSimulatorArm64()
+-    macosX64()
+     macosArm64()
+ 
++    // tvOS not published for this module yet: navigation add-ons (this module and
++    // koin-compose-viewmodel-navigation) are cut from the tvOS release scope for now - deferred,
++    // koin-compose / koin-compose-viewmodel are the field-critical modules.
++
+     sourceSets {
+         androidMain.dependencies {
+             api(project(":android:koin-android"))
+diff --git a/projects/compose/koin-compose-viewmodel-navigation/build.gradle.kts b/projects/compose/koin-compose-viewmodel-navigation/build.gradle.kts
+index 938dd8de..3d23b130 100644
+--- a/projects/compose/koin-compose-viewmodel-navigation/build.gradle.kts
++++ b/projects/compose/koin-compose-viewmodel-navigation/build.gradle.kts
+@@ -35,12 +35,16 @@ kotlin {
+         binaries.executable()
+     }
+ 
+-    iosX64()
+     iosArm64()
+     iosSimulatorArm64()
+-    macosX64()
+     macosArm64()
+ 
++    // tvOS not published for this module yet: org.jetbrains.androidx.navigation:navigation-compose's
++    // tvOS redirect resolves at the manifest-mapped version, but commonMain metadata compilation still
++    // loses androidx.navigation.NavBackStackEntry/NavController (transitive dependency gap in the
++    // fork's tvOS variant) - deferred, koin-compose / koin-compose-viewmodel are the field-critical
++    // modules.
++
+     sourceSets {
+         commonMain.dependencies {
+             api(project(":compose:koin-compose-viewmodel"))
+diff --git a/projects/compose/koin-compose-viewmodel/build.gradle.kts b/projects/compose/koin-compose-viewmodel/build.gradle.kts
+index d27ee49f..7262696e 100644
+--- a/projects/compose/koin-compose-viewmodel/build.gradle.kts
++++ b/projects/compose/koin-compose-viewmodel/build.gradle.kts
+@@ -35,16 +35,21 @@ kotlin {
+         binaries.executable()
+     }
+ 
+-    iosX64()
+     iosArm64()
+     iosSimulatorArm64()
+-    macosX64()
+     macosArm64()
+ 
++    tvosArm64()
++    tvosSimulatorArm64()
++
+     sourceSets {
+         commonMain.dependencies {
+             api(project(":compose:koin-compose"))
+-            api(project(":core:koin-core-viewmodel"))
++            // io.insert-koin:koin-core-viewmodel ships official tvOS klibs since 4.2.2 - reference
++            // the stock coordinate (not project(":core:koin-core-viewmodel")) so this module's tvOS
++            // publications don't declare a ch.netplus.tv.koin:koin-core-viewmodel artifact the fork
++            // no longer publishes (see koin-compose for the duplicate-klib rationale).
++            api("io.insert-koin:koin-core-viewmodel:$koinVersion")
+             api(libs.jb.composeViewmodel)
+         }
+         androidMain.dependencies {
+diff --git a/projects/compose/koin-compose/build.gradle.kts b/projects/compose/koin-compose/build.gradle.kts
+index 81c52de1..ea091874 100644
+--- a/projects/compose/koin-compose/build.gradle.kts
++++ b/projects/compose/koin-compose/build.gradle.kts
+@@ -35,15 +35,22 @@ kotlin {
+         binaries.executable()
+     }
+ 
+-    iosX64()
+     iosArm64()
+     iosSimulatorArm64()
+-    macosX64()
+     macosArm64()
+ 
++    tvosArm64()
++    tvosSimulatorArm64()
++
+     sourceSets {
+         commonMain.dependencies {
+-            api(project(":core:koin-core"))
++            // io.insert-koin:koin-core ships official tvOS klibs at this version - reference the
++            // external stock coordinate here (not project(":core:koin-core")) so this module's own
++            // tvOS publications don't declare a dependency on a ch.netplus.tv.koin:koin-core artifact
++            // we no longer publish (official tvOS coverage means it's out of fork scope), which would
++            // otherwise cause consumers to link two koin-core klibs (ch.netplus.tv + io.insert-koin)
++            // for the same symbols.
++            api("io.insert-koin:koin-core:$koinVersion")
+             api(libs.jb.composeRuntime)
+             api(libs.jb.composeFoundation)
+         }
+diff --git a/projects/core/benchmark/build.gradle.kts b/projects/core/benchmark/build.gradle.kts
+index f713ad8c..46b54317 100644
+--- a/projects/core/benchmark/build.gradle.kts
++++ b/projects/core/benchmark/build.gradle.kts
+@@ -10,7 +10,6 @@ plugins {
+ kotlin {
+     
+     jvm()
+-    macosX64()
+     macosArm64()
+ 
+ 
+diff --git a/projects/core/koin-annotations/build.gradle.kts b/projects/core/koin-annotations/build.gradle.kts
+index 39294b40..0164b21a 100644
+--- a/projects/core/koin-annotations/build.gradle.kts
++++ b/projects/core/koin-annotations/build.gradle.kts
+@@ -20,19 +20,15 @@ kotlin {
+         binaries.executable()
+     }
+ 
+-    iosX64()
+     iosArm64()
+     iosSimulatorArm64()
+-    macosX64()
+     macosArm64()
+     watchosArm32()
+     watchosArm64()
+     watchosDeviceArm64()
+     watchosSimulatorArm64()
+-    watchosX64()
+     tvosArm64()
+     tvosSimulatorArm64()
+-    tvosX64()
+     mingwX64()
+     linuxX64()
+     linuxArm64()
+diff --git a/projects/core/koin-core-annotations/build.gradle.kts b/projects/core/koin-core-annotations/build.gradle.kts
+index c1680340..2d62265a 100644
+--- a/projects/core/koin-core-annotations/build.gradle.kts
++++ b/projects/core/koin-core-annotations/build.gradle.kts
+@@ -20,19 +20,15 @@ kotlin {
+         binaries.executable()
+     }
+ 
+-    iosX64()
+     iosArm64()
+     iosSimulatorArm64()
+-    macosX64()
+     macosArm64()
+     watchosArm32()
+     watchosArm64()
+     watchosDeviceArm64()
+     watchosSimulatorArm64()
+-    watchosX64()
+     tvosArm64()
+     tvosSimulatorArm64()
+-    tvosX64()
+     mingwX64()
+     linuxX64()
+     linuxArm64()
+diff --git a/projects/core/koin-core-coroutines/build.gradle.kts b/projects/core/koin-core-coroutines/build.gradle.kts
+index 37ef9673..51f7fcdb 100644
+--- a/projects/core/koin-core-coroutines/build.gradle.kts
++++ b/projects/core/koin-core-coroutines/build.gradle.kts
+@@ -15,19 +15,15 @@ kotlin {
+         binaries.executable()
+     }
+ 
+-    iosX64()
+     iosArm64()
+     iosSimulatorArm64()
+-    macosX64()
+     macosArm64()
+     watchosArm32()
+     watchosArm64()
+     watchosDeviceArm64()
+     watchosSimulatorArm64()
+-    watchosX64()
+     tvosArm64()
+     tvosSimulatorArm64()
+-    tvosX64()
+     mingwX64()
+     linuxX64()
+     linuxArm64()
+diff --git a/projects/core/koin-core/build.gradle.kts b/projects/core/koin-core/build.gradle.kts
+index 86614f0e..9abada34 100644
+--- a/projects/core/koin-core/build.gradle.kts
++++ b/projects/core/koin-core/build.gradle.kts
+@@ -20,19 +20,15 @@ kotlin {
+         binaries.executable()
+     }
+ 
+-    iosX64()
+     iosArm64()
+     iosSimulatorArm64()
+-    macosX64()
+     macosArm64()
+     watchosArm32()
+     watchosArm64()
+     watchosDeviceArm64()
+     watchosSimulatorArm64()
+-    watchosX64()
+     tvosArm64()
+     tvosSimulatorArm64()
+-    tvosX64()
+     mingwX64()
+     linuxX64()
+     linuxArm64()
+diff --git a/projects/core/koin-test/build.gradle.kts b/projects/core/koin-test/build.gradle.kts
+index 8747ebcf..d2356cfd 100644
+--- a/projects/core/koin-test/build.gradle.kts
++++ b/projects/core/koin-test/build.gradle.kts
+@@ -20,19 +20,15 @@ kotlin {
+         binaries.executable()
+     }
+ 
+-    iosX64()
+     iosArm64()
+     iosSimulatorArm64()
+-    macosX64()
+     macosArm64()
+     watchosArm32()
+     watchosArm64()
+     watchosDeviceArm64()
+     watchosSimulatorArm64()
+-    watchosX64()
+     tvosArm64()
+     tvosSimulatorArm64()
+-    tvosX64()
+     mingwX64()
+     linuxX64()
+     linuxArm64()
+diff --git a/projects/gradle/libs.versions.toml b/projects/gradle/libs.versions.toml
+index 10e1c705..151eadc8 100644
+--- a/projects/gradle/libs.versions.toml
++++ b/projects/gradle/libs.versions.toml
+@@ -22,7 +22,7 @@ dagger = "2.56"
+ 
+ # Lifecycle
+ androidx-lifecycle = "2.10.0" # Keep in sync with "jb-lifecycle"
+-jb-lifecycle = "2.9.6"
++jb-lifecycle = "2.11.0"
+ 
+ # Navigation
+ androidx-navigation = "2.9.7" # Keep in sync with "jb-navigation"
+@@ -31,7 +31,7 @@ jb-navigation = "2.9.2"
+ 
+ # Compose
+ #androidx-compose = "1.8.1" # Keep in sync with "jb-compose"
+-jb-compose = "1.10.2"
++jb-compose = "1.12.0"
+ 
+ # Test
+ stately = "2.1.0"
+diff --git a/projects/gradle/publish-android.gradle.kts b/projects/gradle/publish-android.gradle.kts
+index 9018c026..4f1e5037 100644
+--- a/projects/gradle/publish-android.gradle.kts
++++ b/projects/gradle/publish-android.gradle.kts
+@@ -13,8 +13,8 @@ configure<PublishingExtension> {
+             }
+             pom {
+                 name.set("Koin")
+-                description.set("KOIN - Kotlin simple Dependency Injection Framework")
+-                url.set("https://insert-koin.io/")
++                description.set("KOIN - Kotlin simple Dependency Injection Framework. tvOS-enabled build of InsertKoinIO/koin (Apache-2.0)")
++                url.set("https://github.com/jj-netplus/compose-tvos")
+                 licenses {
+                     license {
+                         name.set("The Apache Software License, Version 2.0")
+@@ -22,14 +22,18 @@ configure<PublishingExtension> {
+                     }
+                 }
+                 scm {
+-                    url.set("https://github.com/InsertKoinIO/koin")
+-                    connection.set("scm:git:https://github.com/InsertKoinIO/koin.git")
++                    url.set("https://github.com/jj-netplus/compose-tvos")
++                    connection.set("scm:git:https://github.com/jj-netplus/compose-tvos.git")
+                 }
+                 developers {
+                     developer {
+                         name.set("Arnaud Giuliani")
+                         email.set("arnaud@kotzilla.io")
+                     }
++                    developer {
++                        name.set("net+ TV")
++                        url.set("https://github.com/jj-netplus")
++                    }
+                 }
+             }
+         }
+diff --git a/projects/gradle/publish-java.gradle.kts b/projects/gradle/publish-java.gradle.kts
+index 69399c79..4a75f09c 100644
+--- a/projects/gradle/publish-java.gradle.kts
++++ b/projects/gradle/publish-java.gradle.kts
+@@ -13,8 +13,8 @@ configure<PublishingExtension> {
+             }
+             pom {
+                 name.set("Koin")
+-                description.set("KOIN - Kotlin simple Dependency Injection Framework")
+-                url.set("https://insert-koin.io/")
++                description.set("KOIN - Kotlin simple Dependency Injection Framework. tvOS-enabled build of InsertKoinIO/koin (Apache-2.0)")
++                url.set("https://github.com/jj-netplus/compose-tvos")
+                 licenses {
+                     license {
+                         name.set("The Apache Software License, Version 2.0")
+@@ -22,14 +22,18 @@ configure<PublishingExtension> {
+                     }
+                 }
+                 scm {
+-                    url.set("https://github.com/InsertKoinIO/koin")
+-                    connection.set("scm:git:https://github.com/InsertKoinIO/koin.git")
++                    url.set("https://github.com/jj-netplus/compose-tvos")
++                    connection.set("scm:git:https://github.com/jj-netplus/compose-tvos.git")
+                 }
+                 developers {
+                     developer {
+                         name.set("Arnaud Giuliani")
+                         email.set("arnaud@kotzilla.io")
+                     }
++                    developer {
++                        name.set("net+ TV")
++                        url.set("https://github.com/jj-netplus")
++                    }
+                 }
+             }
+         }
+diff --git a/projects/gradle/publish-pom.gradle.kts b/projects/gradle/publish-pom.gradle.kts
+index 36f65190..1f3c6010 100644
+--- a/projects/gradle/publish-pom.gradle.kts
++++ b/projects/gradle/publish-pom.gradle.kts
+@@ -6,8 +6,8 @@ configure<PublishingExtension> {
+             from(components["javaPlatform"])
+             pom {
+                 name.set("Koin")
+-                description.set("KOIN - Kotlin simple Dependency Injection Framework")
+-                url.set("https://insert-koin.io/")
++                description.set("KOIN - Kotlin simple Dependency Injection Framework. tvOS-enabled build of InsertKoinIO/koin (Apache-2.0)")
++                url.set("https://github.com/jj-netplus/compose-tvos")
+                 licenses {
+                     license {
+                         name.set("The Apache Software License, Version 2.0")
+@@ -15,14 +15,18 @@ configure<PublishingExtension> {
+                     }
+                 }
+                 scm {
+-                    url.set("https://github.com/InsertKoinIO/koin")
+-                    connection.set("scm:git:https://github.com/InsertKoinIO/koin.git")
++                    url.set("https://github.com/jj-netplus/compose-tvos")
++                    connection.set("scm:git:https://github.com/jj-netplus/compose-tvos.git")
+                 }
+                 developers {
+                     developer {
+                         name.set("Arnaud Giuliani")
+                         email.set("arnaud@kotzilla.io")
+                     }
++                    developer {
++                        name.set("net+ TV")
++                        url.set("https://github.com/jj-netplus")
++                    }
+                 }
+             }
+         }
+diff --git a/projects/gradle/publish.gradle.kts b/projects/gradle/publish.gradle.kts
+index 5d8a6487..6b4a1f69 100644
+--- a/projects/gradle/publish.gradle.kts
++++ b/projects/gradle/publish.gradle.kts
+@@ -8,8 +8,8 @@ configure<PublishingExtension> {
+             artifact(javadocJar)
+             pom {
+                 name.set("Koin")
+-                description.set("KOIN - Kotlin simple Dependency Injection Framework")
+-                url.set("https://insert-koin.io/")
++                description.set("KOIN - Kotlin simple Dependency Injection Framework. tvOS-enabled build of InsertKoinIO/koin (Apache-2.0)")
++                url.set("https://github.com/jj-netplus/compose-tvos")
+                 licenses {
+                     license {
+                         name.set("The Apache Software License, Version 2.0")
+@@ -17,14 +17,18 @@ configure<PublishingExtension> {
+                     }
+                 }
+                 scm {
+-                    url.set("https://github.com/InsertKoinIO/koin")
+-                    connection.set("scm:git:https://github.com/InsertKoinIO/koin.git")
++                    url.set("https://github.com/jj-netplus/compose-tvos")
++                    connection.set("scm:git:https://github.com/jj-netplus/compose-tvos.git")
+                 }
+                 developers {
+                     developer {
+                         name.set("Arnaud Giuliani")
+                         email.set("arnaud@kotzilla.io")
+                     }
++                    developer {
++                        name.set("net+ TV")
++                        url.set("https://github.com/jj-netplus")
++                    }
+                 }
+             }
+         }
+diff --git a/projects/gradle/signing.gradle.kts b/projects/gradle/signing.gradle.kts
+index ab73b421..8c47981c 100644
+--- a/projects/gradle/signing.gradle.kts
++++ b/projects/gradle/signing.gradle.kts
+@@ -1,5 +1,29 @@
+ apply(plugin = "signing")
+ 
++// tvOS-only publications: consumers get every other target from the official
++// io.insert-koin upstream; this fork only fills the tvOS gap. Restricting
++// which publications actually publish keeps us under Maven Central's file quota.
++// NOTE: filtered by task name, not by reading AbstractPublishToMaven.getPublication()
++// directly - that property is discarded from configuration-cache state (and is not
++// guaranteed to be assigned yet at task-creation time either), so an onlyIf/eager read
++// of `publication` throws/NPEs. Publish task names follow the stable Gradle convention
++// `publish<PublicationName>PublicationTo<...>`, which is safe to match on.
++val forkPublicationNames = listOf("KotlinMultiplatform", "TvosArm64", "TvosSimulatorArm64")
++val allowedPublicationTaskNamePrefixes = forkPublicationNames.map { "publish${it}PublicationTo" }
++val allowedSignTaskNames = forkPublicationNames.map { "sign${it}Publication" }
++// Fork scope: only the modules whose official io.insert-koin release ships NO tvOS artifacts.
++// Everything else (koin-core, koin-core-viewmodel since 4.2.2, ...) is consumed from upstream.
++val forkPublishedProjects = setOf(
++    ":compose:koin-compose",
++    ":compose:koin-compose-viewmodel",
++)
++val inForkScope = project.path in forkPublishedProjects
++tasks.withType<AbstractPublishToMaven>().configureEach {
++    onlyIf {
++        inForkScope && allowedPublicationTaskNamePrefixes.any { name.startsWith(it) }
++    }
++}
++
+ fun isReleaseBuild(): Boolean = System.getenv("IS_RELEASE") == "true" || false
+ 
+ fun getSigningKeyId(): String = findProperty("SIGNING_KEY_ID")?.toString() ?: System.getenv("SIGNING_KEY_ID") ?: ""
+@@ -11,14 +35,22 @@ fun getSigningPassword(): String =
+ 
+ if (isReleaseBuild()) {
+ 
++    // Upstream depends on ALL Sign tasks from every publish task (KT-46466 workaround). For the
++    // tvOS-only fork that drags signAndroidReleasePublication -> bundleReleaseAar ->
++    // checkReleaseAarMetadata into every tvOS publish graph, which fails against compose 1.12.0's
++    // Android artifacts (they require compileSdk 37 / AGP 9.1). Only the Sign tasks of the
++    // publications this fork actually publishes are needed - the signing plugin already attaches
++    // each publication's own signatures as artifacts of that publication.
++    val forkSignTasks = tasks.withType<Sign>().matching { it.name in allowedSignTaskNames }
++
+     tasks.withType<PublishToMavenLocal>().configureEach {
+-        dependsOn(tasks.withType<Sign>())
++        dependsOn(forkSignTasks)
+     }
+     tasks.matching { it.name.endsWith("ToSonatypeRepository") }.configureEach {
+-        dependsOn(tasks.withType<Sign>())
++        dependsOn(forkSignTasks)
+     }
+     tasks.matching { it.name.endsWith("ToNmcpRepository") }.configureEach {
+-        dependsOn(tasks.withType<Sign>())
++        dependsOn(forkSignTasks)
+     }
+ 
+     configure<SigningExtension> {
+diff --git a/projects/ktor/koin-ktor/build.gradle.kts b/projects/ktor/koin-ktor/build.gradle.kts
+index 7d5ab50f..b20d58ee 100644
+--- a/projects/ktor/koin-ktor/build.gradle.kts
++++ b/projects/ktor/koin-ktor/build.gradle.kts
+@@ -19,19 +19,15 @@ kotlin {
+         binaries.executable()
+     }
+ 
+-    iosX64()
+     iosArm64()
+     iosSimulatorArm64()
+-    macosX64()
+     macosArm64()
+     watchosArm32()
+     watchosArm64()
+     watchosDeviceArm64()
+     watchosSimulatorArm64()
+-    watchosX64()
+     tvosArm64()
+     tvosSimulatorArm64()
+-    tvosX64()
+     mingwX64()
+     linuxX64()
+     linuxArm64()
+diff --git a/projects/settings.gradle.kts b/projects/settings.gradle.kts
+index b3c98080..73bc9cca 100644
+--- a/projects/settings.gradle.kts
++++ b/projects/settings.gradle.kts
+@@ -12,6 +12,14 @@ pluginManagement {
+     }
+ }
+ 
++// Koin 4.2.2 builds with Kotlin 2.3.20, which cannot read the Compose 1.13 klibs: its tvOS targets
++// still compile against the Compose 1.12.0 tvOS artifacts of dev.sajidali, through that fork's own
++// settings plugin. The published modules only name org.jetbrains.compose coordinates, so a consumer
++// on a newer Compose line resolves them to its own version.
++plugins {
++    id("dev.sajidali.compose-tvos") version "1.2.0"
++}
++
+ dependencyResolutionManagement {
+     repositories {
+         google {

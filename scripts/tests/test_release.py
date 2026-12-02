@@ -129,5 +129,80 @@ class PublishSetTests(unittest.TestCase):
             self.assertIn('ledger library FOO is not a key this build registers', result.stderr)
 
 
+POM = ('<project><name>n</name><description>d</description><url>u</url><licenses></licenses>'
+       '<developers></developers><scm></scm>%s</project>')
+
+
+class CentralBundleTests(unittest.TestCase):
+    def repo(self, tmp):
+        """A repository with a klib component, a plugin marker and a snapshot-free layout."""
+        repo = Path(tmp) / 'repo'
+        lib = repo / 'ch/netplus/tv/compose/ui/ui-tvosarm64/9.9.9-test'
+        lib.mkdir(parents=True)
+        (lib / 'ui-tvosarm64-9.9.9-test.pom').write_text(POM % '<packaging>klib</packaging>')
+        (lib / 'ui-tvosarm64-9.9.9-test.klib').write_bytes(b'klib')
+        (lib / 'ui-tvosarm64-9.9.9-test-sources.jar').write_bytes(b'sources')
+        (lib / 'maven-metadata-local.xml').write_text('<metadata/>')
+        marker = repo / 'ch/netplus/tv/compose-tvos/ch.netplus.tv.compose-tvos.gradle.plugin/9.9.9-test'
+        marker.mkdir(parents=True)
+        (marker / 'ch.netplus.tv.compose-tvos.gradle.plugin-9.9.9-test.pom').write_text(
+            POM % '<packaging>pom</packaging>')
+        return repo
+
+    def run_bundle(self, tmp, repo, *extra):
+        # A stand-in gpg: the test checks the bundle layout, not a real signature.
+        fake_bin = Path(tmp) / 'bin'
+        fake_bin.mkdir(exist_ok=True)
+        gpg = fake_bin / 'gpg'
+        gpg.write_text('#!/bin/sh\nwhile [ $# -gt 2 ]; do [ "$1" = --output ] && out="$2"; shift; done\n'
+                       'echo "-----BEGIN PGP SIGNATURE-----" > "$out"\n')
+        gpg.chmod(0o755)
+        import os
+        env = dict(os.environ, PATH='%s:%s' % (fake_bin, os.environ['PATH']), CI='false')
+        env.pop('GITHUB_ACTIONS', None)
+        return subprocess.run(
+            ['python3', str(SCRIPTS / 'central_bundle.py'), '--repo', str(repo),
+             '--out', str(Path(tmp) / 'out' / 'bundle.zip'), '--include-published', *extra],
+            env=env, capture_output=True, text=True)
+
+    def test_bundle_is_complete_and_accepted_by_the_uploader(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self.run_bundle(tmp, self.repo(tmp))
+            self.assertEqual(result.returncode, 0, result.stderr)
+            bundle = Path(tmp) / 'out' / 'bundle.zip'
+            central.validate_bundle(bundle)
+            names = set(zipfile.ZipFile(bundle).namelist())
+            base = 'ch/netplus/tv/compose/ui/ui-tvosarm64/9.9.9-test/ui-tvosarm64-9.9.9-test'
+            for suffix in ('.pom', '.klib', '-sources.jar', '-javadoc.jar'):
+                for side in ('', '.asc', '.md5', '.sha1'):
+                    self.assertIn(base + suffix + side, names)
+            marker = ('ch/netplus/tv/compose-tvos/ch.netplus.tv.compose-tvos.gradle.plugin/9.9.9-test/'
+                      'ch.netplus.tv.compose-tvos.gradle.plugin-9.9.9-test')
+            self.assertIn(marker + '.pom.asc', names)
+            self.assertNotIn(marker + '-javadoc.jar', names)
+            self.assertFalse(any('maven-metadata' in n for n in names))
+
+    def test_incomplete_pom_and_dev_version_are_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = self.repo(tmp)
+            bad = repo / 'ch/netplus/tv/koin/koin-compose/1.0.0-dev.1'
+            bad.mkdir(parents=True)
+            (bad / 'koin-compose-1.0.0-dev.1.pom').write_text('<project/>')
+            lib = repo / 'ch/netplus/tv/compose/ui/ui-tvosarm64/9.9.9-test'
+            (lib / 'ui-tvosarm64-9.9.9-test.pom').write_text('<project><name>n</name></project>')
+            result = self.run_bundle(tmp, repo)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('koin-compose:1.0.0-dev.1: not a release version', result.stderr)
+            self.assertIn('ui-tvosarm64:9.9.9-test: POM lacks description', result.stderr)
+            self.assertFalse((Path(tmp) / 'out' / 'bundle.zip').exists())
+
+    def test_check_only_signs_nothing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self.run_bundle(tmp, self.repo(tmp), '--check-only')
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn('2 component(s) to bundle', result.stdout)
+            self.assertFalse((Path(tmp) / 'out').exists())
+
+
 if __name__ == '__main__':
     unittest.main()

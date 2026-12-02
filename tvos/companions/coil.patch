@@ -1,0 +1,226 @@
+diff --git a/build.gradle.kts b/build.gradle.kts
+index 045a1a37..671bc044 100644
+--- a/build.gradle.kts
++++ b/build.gradle.kts
+@@ -54,6 +54,8 @@ dependencies {
+ 
+ allprojects {
+     repositories {
++        // The fork artifacts of a local build: -Dmaven.repo.local=<dir> points this at it
++        mavenLocal { content { includeGroupByRegex("ch\\.netplus\\.tv.*") } }
+         google()
+         mavenCentral()
+     }
+diff --git a/buildSrc/src/main/kotlin/coil3/multiplatform.kt b/buildSrc/src/main/kotlin/coil3/multiplatform.kt
+index d4b91706..8d09e6d7 100644
+--- a/buildSrc/src/main/kotlin/coil3/multiplatform.kt
++++ b/buildSrc/src/main/kotlin/coil3/multiplatform.kt
+@@ -89,6 +89,9 @@ fun Project.addAllMultiplatformTargets(
+             iosArm64()
+             iosSimulatorArm64()
+ 
++            tvosArm64()
++            tvosSimulatorArm64()
++
+             macosArm64()
+ 
+             if (enableNativeLinux) {
+diff --git a/buildSrc/src/main/kotlin/coil3/projects.kt b/buildSrc/src/main/kotlin/coil3/projects.kt
+index a8661862..e1305c00 100644
+--- a/buildSrc/src/main/kotlin/coil3/projects.kt
++++ b/buildSrc/src/main/kotlin/coil3/projects.kt
+@@ -8,10 +8,11 @@ import com.android.build.gradle.LibraryExtension
+ import com.android.build.gradle.TestExtension
+ import com.android.build.gradle.internal.dsl.BaseAppModuleExtension
+ import com.vanniktech.maven.publish.AndroidSingleVariantLibrary
+-import com.vanniktech.maven.publish.JavadocJar.Dokka
++import com.vanniktech.maven.publish.JavadocJar.Empty
+ import com.vanniktech.maven.publish.KotlinMultiplatform
+ import com.vanniktech.maven.publish.MavenPublishBaseExtension
+ import org.gradle.api.Project
++import org.gradle.api.publish.maven.tasks.AbstractPublishToMaven
+ import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+ import org.gradle.kotlin.dsl.apply
+ import org.gradle.kotlin.dsl.configure
+@@ -98,7 +99,7 @@ fun Project.androidLibrary(
+         setupDokka()
+         setupPublishing {
+             val platform = if (project.plugins.hasPlugin("org.jetbrains.kotlin.multiplatform")) {
+-                KotlinMultiplatform(Dokka("dokkaGenerate"))
++                KotlinMultiplatform(Empty())
+             } else {
+                 AndroidSingleVariantLibrary()
+             }
+@@ -161,11 +162,19 @@ fun Project.multiplatformAndroidLibrary(
+         apply(plugin = "com.vanniktech.maven.publish.base")
+         setupDokka()
+         setupPublishing {
+-            configure(KotlinMultiplatform(Dokka("dokkaGenerate")))
++            configure(KotlinMultiplatform(Empty()))
+         }
+     }
+ }
+ 
++// QUOTA-CRITICAL: only publish the tvOS-relevant publications. jvm/android/ios/js/wasm
++// artifacts are covered by the official io.coil-kt.coil3 releases.
++private val TVOS_ALLOWED_PUBLICATIONS = setOf(
++    "kotlinMultiplatform",
++    "tvosArm64",
++    "tvosSimulatorArm64",
++)
++
+ fun Project.setupPublishing(
+     action: MavenPublishBaseExtension.() -> Unit = {},
+ ) {
+@@ -175,6 +184,9 @@ fun Project.setupPublishing(
+         signAllPublications()
+         action()
+     }
++    tasks.withType<AbstractPublishToMaven>().configureEach {
++        onlyIf { publication.name in TVOS_ALLOWED_PUBLICATIONS }
++    }
+ }
+ 
+ fun Project.setupDokka(
+diff --git a/coil-compose-core/build.gradle.kts b/coil-compose-core/build.gradle.kts
+index b961dbca..e0d7f21e 100644
+--- a/coil-compose-core/build.gradle.kts
++++ b/coil-compose-core/build.gradle.kts
+@@ -20,6 +20,21 @@ kotlin {
+             dependencies {
+                 api(projects.coilCore)
+                 api(libs.compose.foundation)
++                // Declared directly (not just transitively via compose.foundation): Kotlin's
++                // GranularMetadataTransformation demotes a dependency out of commonMain when
++                // its kotlin-project-structure-metadata doesn't recognize one of the project's
++                // targets (tvosArm64/tvosSimulatorArm64 aren't published upstream). A direct
++                // declaration keeps these modules resolvable from commonMain instead of only
++                // from the intermediate source set(s) GMT demotes them to (e.g. nonAppleMain).
++                api(libs.compose.ui)
++                api(libs.compose.ui.graphics)
++                api(libs.compose.ui.text)
++                api(libs.compose.ui.unit)
++                api(libs.compose.ui.util)
++                api(libs.compose.ui.geometry)
++                api(libs.compose.foundation.layout)
++                api(libs.compose.animation)
++                api(libs.compose.animation.core)
+             }
+         }
+         commonTest {
+diff --git a/gradle.properties b/gradle.properties
+index 994669ca..636d933e 100644
+--- a/gradle.properties
++++ b/gradle.properties
+@@ -35,20 +35,20 @@ compileSdk=37
+ SONATYPE_HOST=DEFAULT
+ RELEASE_SIGNING_ENABLED=true
+ 
+-GROUP=io.coil-kt.coil3
++GROUP=ch.netplus.tv.coil3
+ VERSION_NAME=3.6.1
+ 
+-POM_DESCRIPTION=An image loading library for Android and Compose Multiplatform.
++POM_DESCRIPTION=An image loading library for Android and Compose Multiplatform. tvOS-enabled build of coil-kt/coil (Apache-2.0)
+ POM_INCEPTION_YEAR=2019
+ 
+-POM_URL=https://github.com/coil-kt/coil
+-POM_SCM_URL=https://github.com/coil-kt/coil
+-POM_SCM_CONNECTION=scm:git:git://github.com/coil-kt/coil.git
+-POM_SCM_DEV_CONNECTION=scm:git:ssh://git@github.com/coil-kt/coil.git
++POM_URL=https://github.com/jj-netplus/compose-tvos
++POM_SCM_URL=https://github.com/jj-netplus/compose-tvos
++POM_SCM_CONNECTION=scm:git:git://github.com/jj-netplus/compose-tvos.git
++POM_SCM_DEV_CONNECTION=scm:git:ssh://git@github.com/jj-netplus/compose-tvos.git
+ 
+ POM_LICENCE_NAME=The Apache License, Version 2.0
+ POM_LICENCE_URL=https://www.apache.org/licenses/LICENSE-2.0.txt
+ POM_LICENCE_DIST=repo
+ 
+-POM_DEVELOPER_ID=coil-kt
+-POM_DEVELOPER_NAME=Coil Contributors
++POM_DEVELOPER_ID=jj-netplus
++POM_DEVELOPER_NAME=net+ TV
+diff --git a/gradle/libs.versions.toml b/gradle/libs.versions.toml
+index a0951bde..823754b9 100644
+--- a/gradle/libs.versions.toml
++++ b/gradle/libs.versions.toml
+@@ -7,8 +7,10 @@ androidx-tracing-perfetto = "1.0.1"
+ atomicfu = "0.33.0"
+ coroutines = "1.10.2"
+ dokka = "2.2.0"
+-jetbrains-compose = "1.12.0"
+-jetbrains-compose-material3 = "1.12.0-alpha03"
++jetbrains-compose = "1.13.0"
++# The buildSrc of this Coil line uses Gradle plugin tasks that 1.13.0 removed
++jetbrains-compose-gradle-plugin = "1.12.0"
++jetbrains-compose-material3 = "1.13.0"
+ jetbrains-compose-material-icons-extended = "1.7.3"
+ kotlin = "2.4.10"
+ ktlint = "1.8.0"
+@@ -33,7 +35,7 @@ gradlePlugin-android = { module = "com.android.tools.build:gradle", version.ref
+ gradlePlugin-atomicFu = { module = "org.jetbrains.kotlinx:atomicfu-gradle-plugin", version.ref = "atomicfu" }
+ gradlePlugin-composeCompiler = { module = "org.jetbrains.kotlin.plugin.compose:org.jetbrains.kotlin.plugin.compose.gradle.plugin", version.ref = "kotlin" }
+ gradlePlugin-dokka = { module = "org.jetbrains.dokka:dokka-gradle-plugin", version.ref = "dokka" }
+-gradlePlugin-jetbrainsCompose = { module = "org.jetbrains.compose:compose-gradle-plugin", version.ref = "jetbrains-compose" }
++gradlePlugin-jetbrainsCompose = { module = "org.jetbrains.compose:compose-gradle-plugin", version.ref = "jetbrains-compose-gradle-plugin" }
+ gradlePlugin-kotlin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+ gradlePlugin-mavenPublish = "com.vanniktech:gradle-maven-publish-plugin:0.37.0"
+ gradlePlugin-paparazzi = { module = "app.cash.paparazzi:paparazzi-gradle-plugin", version.ref = "paparazzi" }
+@@ -68,12 +70,21 @@ coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-androi
+ coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
+ coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
+ 
++compose-animation = { module = "org.jetbrains.compose.animation:animation", version.ref = "jetbrains-compose" }
++compose-animation-core = { module = "org.jetbrains.compose.animation:animation-core", version.ref = "jetbrains-compose" }
+ compose-components-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "jetbrains-compose" }
+ compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "jetbrains-compose" }
++compose-foundation-layout = { module = "org.jetbrains.compose.foundation:foundation-layout", version.ref = "jetbrains-compose" }
+ compose-material-icons-extended = { module = "org.jetbrains.compose.material:material-icons-extended", version.ref = "jetbrains-compose-material-icons-extended" }
+ compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "jetbrains-compose-material3" }
++compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "jetbrains-compose" }
++compose-ui-geometry = { module = "org.jetbrains.compose.ui:ui-geometry", version.ref = "jetbrains-compose" }
++compose-ui-graphics = { module = "org.jetbrains.compose.ui:ui-graphics", version.ref = "jetbrains-compose" }
+ compose-ui-test = { module = "org.jetbrains.compose.ui:ui-test", version.ref = "jetbrains-compose" }
+ compose-ui-test-junit4 = { module = "org.jetbrains.compose.ui:ui-test-junit4", version.ref = "jetbrains-compose" }
++compose-ui-text = { module = "org.jetbrains.compose.ui:ui-text", version.ref = "jetbrains-compose" }
++compose-ui-unit = { module = "org.jetbrains.compose.ui:ui-unit", version.ref = "jetbrains-compose" }
++compose-ui-util = { module = "org.jetbrains.compose.ui:ui-util", version.ref = "jetbrains-compose" }
+ 
+ google-material = "com.google.android.material:material:1.14.0"
+ google-drawablepainter = "com.google.accompanist:accompanist-drawablepainter:0.37.3"
+diff --git a/settings.gradle.kts b/settings.gradle.kts
+index bee3f5b0..6110c41a 100644
+--- a/settings.gradle.kts
++++ b/settings.gradle.kts
+@@ -1,13 +1,28 @@
+ pluginManagement {
+     repositories {
+-        google()
+-        mavenCentral()
++        // The fork artifacts of a local build: -Dmaven.repo.local=<dir> points this at it
++        mavenLocal { content { includeGroupByRegex("ch\\.netplus\\.tv.*") } }
+         gradlePluginPortal()
++        mavenCentral()
++        google()
+     }
+ }
+ 
++plugins {
++    id("ch.netplus.tv.compose-tvos") version "2.0.0"
++}
++
+ rootProject.name = "coil-root"
+ 
++dependencyResolutionManagement {
++    repositories {
++        // The fork artifacts of a local build: -Dmaven.repo.local=<dir> points this at it
++        mavenLocal { content { includeGroupByRegex("ch\\.netplus\\.tv.*") } }
++        google()
++        mavenCentral()
++    }
++}
++
+ // https://docs.gradle.org/7.4/userguide/declaring_dependencies.html#sec:type-safe-project-accessors
+ enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
+ 

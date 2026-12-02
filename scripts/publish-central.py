@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Upload a validated bundle to Central and wait until it is published.
+"""Upload a bundle to the Central Portal and wait for its verdict.
+
+By default the deployment stops once Central has validated it: publishing or dropping it is
+a click at https://central.sonatype.com/publishing/deployments. --automatic lets Central
+publish as soon as validation passes; a published version can never be replaced.
 
 CENTRAL_TOKEN is base64(username:password) from Central's generated user token.
 Authentication is sent to curl on stdin, never as an argument. Upload is never retried:
@@ -54,15 +58,16 @@ def request(endpoint, token, extra=()):
     return result.stdout.strip()
 
 
-def wait_for_publish(deployment_id, token, timeout, report, request_fn=request, sleep=time.sleep):
+def wait_for_publish(deployment_id, token, timeout, report, request_fn=request, sleep=time.sleep,
+                     stop_at_validated=False):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         status = json.loads(request_fn('/status?id=' + deployment_id, token))
         report.write_text(json.dumps(status, indent=2) + '\n')
         state = status.get('deploymentState')
         print('Central deployment ' + deployment_id + ': ' + str(state), flush=True)
-        if state == 'PUBLISHED':
-            return
+        if state == 'PUBLISHED' or (state == 'VALIDATED' and stop_at_validated):
+            return state
         if state == 'FAILED':
             raise RuntimeError('Central validation failed: ' + json.dumps(status.get('errors', {})))
         if state not in ('PENDING', 'VALIDATING', 'VALIDATED', 'PUBLISHING'):
@@ -77,6 +82,8 @@ def main():
     source.add_argument('--bundle', type=Path)
     source.add_argument('--deployment-id')
     parser.add_argument('--name', default='compose-tvos')
+    parser.add_argument('--automatic', action='store_true',
+                        help='publish as soon as Central has validated the bundle')
     parser.add_argument('--timeout', type=int, default=3600)
     parser.add_argument('--report-dir', type=Path, default=Path('build/release'))
     args = parser.parse_args()
@@ -88,7 +95,8 @@ def main():
     args.report_dir.mkdir(parents=True, exist_ok=True)
     if args.bundle:
         validate_bundle(args.bundle)
-        query = urllib.parse.urlencode({'name': args.name, 'publishingType': 'AUTOMATIC'})
+        publishing_type = 'AUTOMATIC' if args.automatic else 'USER_MANAGED'
+        query = urllib.parse.urlencode({'name': args.name, 'publishingType': publishing_type})
         deployment_id = request('/upload?' + query, token,
                                 ['--form', 'bundle=@' + str(args.bundle.resolve())])
     else:
@@ -96,7 +104,10 @@ def main():
     deployment_id = str(uuid.UUID(deployment_id))
     (args.report_dir / 'deployment-id.txt').write_text(deployment_id + '\n')
     print('Central deployment: ' + deployment_id, flush=True)
-    wait_for_publish(deployment_id, token, args.timeout, args.report_dir / 'central-status.json')
+    state = wait_for_publish(deployment_id, token, args.timeout, args.report_dir / 'central-status.json',
+                             stop_at_validated=not args.automatic)
+    if state == 'VALIDATED':
+        print('Validated, not published. Publish or drop it: https://central.sonatype.com/publishing/deployments')
 
 
 if __name__ == '__main__':

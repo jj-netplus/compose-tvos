@@ -1,75 +1,105 @@
-# Releasing the tvOS core fork
+# Releasing the tvOS fork
 
-Maven Central publishing is manual-only. There is no publishing workflow
-or self-hosted runner. Ordinary PR checks continue on free GitHub-hosted runners.
+A release is six parts published under `ch.netplus.tv` on Maven Central:
 
-## Maven Central: manual, explicit versions
+| Part | Source | Coordinates |
+| --- | --- | --- |
+| core | this repository | `ch.netplus.tv.compose.*`, `ch.netplus.tv.androidx.*` |
+| settings plugin | `tvos/gradle-plugin` | `ch.netplus.tv:compose-tvos`, plugin id `ch.netplus.tv.compose-tvos` |
+| Compose Gradle plugin | JetBrains/compose-multiplatform + patch | `ch.netplus.tv.compose:compose-gradle-plugin` |
+| Compose Resources | JetBrains/compose-multiplatform + patch | `ch.netplus.tv.compose.components:components-resources` |
+| Coil | coil-kt/coil + patch | `ch.netplus.tv.coil3:*` |
+| Koin | InsertKoinIO/koin + patch | `ch.netplus.tv.koin:koin-compose`, `koin-compose-viewmodel` |
 
-Use a release branch based on the intended upstream tag, not the moving `tvos-main`
-development branch. Supply a committed release ledger from the sibling
-`compose-tvos-redirect` checkout. That ledger gives every library its exact version;
-there is no automatic date suffix, latest-version lookup, or CI trigger for Central.
-Generate/verify and commit the ledger through that repository's `tools/release/ledger.py`
-workflow. Do not hand-edit the ledger to evade checks or republish existing coordinates.
+The fork modules carry the version of the upstream release they stand in for; the settings
+plugin has its own. Publishing is manual: no workflow uploads anything, and the two Central
+entry points refuse to run in CI. A published version can never be replaced or removed.
 
-Requirements: macOS, Xcode with tvOS SDK, JDK 21, Python 3, GnuPG, and the sibling redirect
-repository containing `tools/release` and `consumer-probe`. The consumer probe's plugin
-version is explicit too. Both Central entry points refuse to run when CI is enabled.
+Requirements: macOS, Xcode with the tvOS SDK, a JDK 21 in `JAVA_HOME`, Python 3, GnuPG with
+the release key in the local keyring.
 
-Review the exact version and module plan first:
+## 1. Pin the versions
 
-```bash
-bash scripts/release-central.sh \
-  --ledger ../compose-tvos-redirect/tools/release/release-ledger/1.12.0.json \
-  --plugin-version <released-redirect-plugin-version> \
-  --dry-run
-```
-
-`1.12.0` is an example, not a version to republish. An empty publish set means all eligible
-coordinates already exist: choose a genuinely new release ledger, not a force override.
-Use `--tools-dir /path/to/compose-tvos-redirect` if the tools checkout is elsewhere.
-
-For the actual release, provide these environment variables from your local secret store:
-
-| Variable | Meaning |
-| --- | --- |
-| `PUBLISH_SIGNING_KEY` | ASCII-armored PGP private key |
-| `PUBLISH_SIGNING_PASSWORD` | Key passphrase; may be empty |
-| `CENTRAL_TOKEN` | Base64 of the Central Portal generated user token's `username:password` |
-
-With the same ledger and plugin-version arguments, omit `--dry-run` to build, sign,
-validate and run the consumer probe without uploading. Add `--publish` to perform those
-steps and upload in the same manual invocation. A previous staging directory is never
-silently overwritten; archive it before preparing another release.
-
-The manual flow runs the existing prebuild gate, stages only the selected coordinates,
-creates checksums, applies the strict bundle gate, and compiles the consumer probe before
-upload. The upload uses Sonatype's `AUTOMATIC` processing **after your manual invocation**
-and reports success only at `PUBLISHED`. There is no second Portal button to press.
-
-If you already staged and validated a bundle, upload that exact bundle manually:
+The ledger names the JetBrains version of every library group of one Compose Multiplatform
+release, and records what upstream already ships for tvOS. The versions come from the
+"Dependencies" table of the JetBrains release notes.
 
 ```bash
-python3 scripts/publish-central.py --bundle build/central-bundle.zip
+python3 scripts/ledger.py generate --cmp 1.13.0 --kotlin 2.4.20 \
+  --lib COMPOSE=1.13.0 --lib COMPOSE_MATERIAL3=1.13.0 \
+  --lib COMPOSE_MATERIAL3_ADAPTIVE=1.4.0-alpha01 \
+  --lib NAVIGATION=2.10.0 --lib NAVIGATION_3=1.2.0 --lib NAVIGATION_EVENT=1.1.0 \
+  --out scripts/release-ledger/1.13.0.json
+python3 scripts/publish_set.py --ledger scripts/release-ledger/1.13.0.json
 ```
 
-The upload is never automatically retried. If a request times out, check the Portal before
-starting another upload. Its deployment ID and latest status are saved in `build/release`.
-Resume polling an existing deployment with:
+`publish_set.py` prints what the core will publish: every artifact upstream has no usable
+tvOS variant for, minus the ones already on Central. Commit the ledger.
+
+The companions are pinned in `tvos/companions/versions.sh`; see `tvos/README.md` to bump one.
+
+## 2. Build everything into one local repository
 
 ```bash
-python3 scripts/publish-central.py --deployment-id <deployment-id>
+tvos/build-all.sh --repo ~/compose-tvos-maven --ledger scripts/release-ledger/1.13.0.json
 ```
 
-Source documentation: [Sonatype Publisher API](https://central.sonatype.org/publish/publish-portal-api/),
-[GitHub runner selection](https://docs.github.com/en/actions/how-tos/write-workflows/choose-where-workflows-run/choose-the-runner-for-a-job).
+Nothing is signed at this stage. `--only core,plugin,...` rebuilds a subset; the arguments
+after `--` go to the core build (memory settings, `--max-workers`).
+
+## 3. Test a real project against it
+
+Point a consumer at the repository, ahead of Maven Central, in both `pluginManagement` and
+`dependencyResolutionManagement`:
+
+```kotlin
+maven {
+    url = uri("/Users/me/compose-tvos-maven")
+    content { includeGroupByRegex("ch\\.netplus\\.tv.*") }
+}
+```
+
+Compile and link its tvOS target, then run it on an Apple TV: the simulator does not replay
+a Siri Remote swipe. A module rebuilt at the same version is read again by the consumer only
+with `--refresh-dependencies`.
+
+## 4. Bundle and upload
+
+```bash
+bash scripts/release-central.sh --repo ~/compose-tvos-maven \
+  --ledger scripts/release-ledger/1.13.0.json --key <gpg key id>
+```
+
+This verifies the ledger against Maven Central, runs the script tests, and writes
+`build/central-bundle.zip`: the files step 3 tested, with a placeholder `-javadoc.jar` where
+Central wants one, a detached signature and checksums per file. Versions Central already has
+are left out, so a later release that only moves one part bundles only that part. gpg asks
+its agent for the passphrase; no key or passphrase passes through the scripts.
+
+`python3 scripts/central_bundle.py --repo <dir> --check-only` lists the bundle without
+signing anything.
+
+Uploading needs the Portal's user token (`CENTRAL_TOKEN`, base64 of `username:password`):
+
+```bash
+CENTRAL_TOKEN=... bash scripts/release-central.sh --repo ~/compose-tvos-maven \
+  --ledger scripts/release-ledger/1.13.0.json --key <gpg key id> --publish
+```
+
+Central validates the deployment and then waits: publish or drop it from
+<https://central.sonatype.com/publishing/deployments>. `--automatic` publishes right after
+validation instead. The upload is never retried: after a timeout, check the Portal, then
+resume polling with `python3 scripts/publish-central.py --deployment-id <id>`.
+
+After the release, `python3 scripts/ledger.py verify --update <ledger>` records the new
+`forkOnCentral` state; commit it and tag the release.
 
 ## Checks for release tooling changes
 
 ```bash
 python3 -m unittest discover -s scripts/tests -v
-bash -n scripts/release-central.sh scripts/stage-central-bundle.sh
+bash -n scripts/release-central.sh scripts/publish-tvos-fork.sh tvos/build-all.sh
+(cd tvos/gradle-plugin && ./gradlew test)
 ```
 
-Remote credentials, GitHub environment configuration and live publication are not exercised
-by these local tests. Run a build-only workflow first when enabling this setup on GitHub.
+Source documentation: [Sonatype Publisher API](https://central.sonatype.org/publish/publish-portal-api/).
