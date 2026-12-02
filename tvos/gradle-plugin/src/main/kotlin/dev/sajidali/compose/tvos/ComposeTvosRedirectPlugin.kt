@@ -131,6 +131,25 @@ class ComposeTvosRedirectPlugin : Plugin<Project> {
                     val originalVersion = requested.version
                     val artifactKey = "$groupId:$moduleName"
 
+                    // Upstream-tvOS exclusion (see UpstreamTvosModules): never substitute a
+                    // module JetBrains already publishes for tvOS, whatever the group coverage or
+                    // versionMappings or additionalArtifacts say.
+                    if (TvosArtifactMapping.isTvosArtifact(moduleName) &&
+                        (TvosArtifactMapping.isComposeGroup(groupId) || config.additionalGroups.containsKey(groupId) ||
+                            artifactMappings.containsKey(artifactKey)) &&
+                        UpstreamTvosModules.covers(groupId, moduleName, originalVersion)
+                    ) {
+                        val baseModule = moduleName.removeSuffix(TvosTargets.extractTvosSuffix(moduleName).orEmpty())
+                        TvosDiagnosticsBookkeeping.recordUpstreamTvos("$groupId:$baseModule:$originalVersion")
+                        if (verbose) {
+                            logger.lifecycle(
+                                "[ComposeTvosRedirect] Not redirecting $groupId:$moduleName:$originalVersion: " +
+                                    UpstreamTvosModules.REASON
+                            )
+                        }
+                        return@all
+                    }
+
                     // Check artifact-level mapping first
                     val artifactMapping = artifactMappings[artifactKey]
                     if (artifactMapping != null && TvosArtifactMapping.isTvosArtifact(moduleName)) {
