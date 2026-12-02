@@ -18,26 +18,22 @@ package androidx.compose.ui.scene
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.LocalSystemTheme
 import androidx.compose.ui.asComposeSystemTheme
-import androidx.compose.ui.graphics.asComposeCanvas
+import androidx.compose.ui.graphics.SkiaCanvasHolder
 import androidx.compose.ui.navigationevent.TvBackNavigationEventInput
 import androidx.compose.ui.platform.DefaultArchitectureComponentsOwner
 import androidx.compose.ui.platform.FrameChoreographer
-import androidx.compose.ui.platform.MotionDurationScaleImpl
+import androidx.compose.ui.platform.IosUiMediaScope
 import androidx.compose.ui.platform.PlatformContext
 import androidx.compose.ui.platform.WindowContext
 import androidx.compose.ui.platform.registerSkikoComposeImplementation
 import androidx.compose.ui.uikit.ComposeContainerConfiguration
-import androidx.compose.ui.uikit.InterfaceOrientation
 import androidx.compose.ui.uikit.LocalUIViewController
 import androidx.compose.ui.uikit.PlistSanityCheck
 import androidx.compose.ui.uikit.PreferredSizeReportingStrategy
 import androidx.compose.ui.uikit.embedSubview
-import androidx.compose.ui.uikit.utils.CMPKeyValueObserver
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.util.fastForEach
@@ -47,22 +43,14 @@ import androidx.compose.ui.window.ComposeContainerLifecycleDelegate
 import androidx.compose.ui.window.ComposeContainerView
 import androidx.compose.ui.window.FocusedViewsList
 import androidx.compose.ui.window.MetalView
-import androidx.compose.ui.window.SceneActiveStateListener
 import androidx.compose.ui.window.onDraw
 import androidx.lifecycle.enableSavedStateHandles
 import androidx.savedstate.SavedState
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
-import kotlinx.cinterop.CPointed
-import kotlinx.cinterop.CPointer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import org.jetbrains.skiko.SystemTheme
-import platform.Foundation.NSKeyValueObservingOptionNew
-import platform.Foundation.addObserver
-import platform.Foundation.removeObserver
-import platform.UIKit.UIAccessibilityIsReduceMotionEnabled
 import platform.UIKit.UIApplication
 import platform.UIKit.UIPressesEvent
 import platform.UIKit.UIResponder
@@ -91,7 +79,7 @@ internal class ComposeContainer(
         )
 
     private val frameChoreographer: FrameChoreographer?
-        get() = view.window?.windowScene?.let { FrameChoreographer.choreographerForScene(it) }
+        get() = view.window?.let(FrameChoreographer::choreographerForWindow)
 
     private var mediator: ComposeSceneMediator? = null
 
@@ -128,8 +116,6 @@ internal class ComposeContainer(
     private val layoutDirection
         get() = getApplicationLayoutDirection()
 
-    private val motionDurationScale = MotionDurationScaleImpl()
-    private var activeStateListener: SceneActiveStateListener? = null
     private var sceneJob: Job =
         Job().also {
             // The initial state of the container considered as "not active".
@@ -142,9 +128,7 @@ internal class ComposeContainer(
         get() =
             mediatorComponentsOwner ?: error("ArchitectureComponentsOwner is not initialized yet.")
 
-    private val interfaceOrientationObserver = SceneGeometryObserver {
-        updateInterfaceOrientationState()
-    }
+    private val mediaScope = IosUiMediaScope(windowContext.windowInfo)
     private val navigationEventInput = TvBackNavigationEventInput()
     private var layoutInvalidationHandler: LayoutInvalidationHandler? = null
     private val fontScaleProvider =
@@ -164,15 +148,11 @@ internal class ComposeContainer(
         mediator?.didUpdateFocusInContext()
     }
 
-    /*
-     * Initial value is arbitrarily chosen to avoid propagating invalid value logic
-     * It's never the case in the real usage scenario to reflect that in type system
-     */
-    private val interfaceOrientationState: MutableState<InterfaceOrientation> =
-        mutableStateOf(InterfaceOrientation.Portrait)
-    private val systemThemeState: MutableState<SystemTheme> = mutableStateOf(SystemTheme.UNKNOWN)
+    private var measureAndLayoutMutex = 0
 
     private val focusedViewsList = FocusedViewsList()
+
+    private val canvasHolder = SkiaCanvasHolder()
 
     init {
         view.onSizeThatFits = sceneSizing::sizeThatFits
@@ -181,7 +161,10 @@ internal class ComposeContainer(
         if (configuration.enforceStrictPlistSanityCheck) {
             PlistSanityCheck.performIfNeeded()
         }
-        lifecycleDelegate.runOnDeinit { windowContext.dispose() }
+        lifecycleDelegate.runOnDeinit {
+            disposeComposeScene()
+            windowContext.dispose()
+        }
     }
 
     fun nestedCoroutineScope(
@@ -198,39 +181,40 @@ internal class ComposeContainer(
     }
 
     fun hasInvalidations(): Boolean {
-        return mediator?.hasInvalidations == true ||
+        return view.hasInvalidations ||
+            mediator?.hasInvalidations == true ||
             layersHolder?.layersViewController?.hasInvalidations == true
     }
 
-    private val currentInterfaceOrientation: InterfaceOrientation?
-        get() {
-            // tvOS doesn't support interface orientation changes
-            return InterfaceOrientation.Portrait
-        }
+    // Used to filter out unexpected layout calls that may happen outside the standard layout-draw
+    // paths.
+    private fun skippingMeasureAndLayout(actions: () -> Unit = {}) {
+        measureAndLayoutMutex++
+        actions()
+        measureAndLayoutMutex--
+    }
 
-    private fun onLayoutSubviews() {
+    private fun onLayoutSubviews(frameChoreographer: FrameChoreographer) {
+        if (measureAndLayoutMutex > 0) {
+            frameChoreographer.requestFrame()
+            return
+        }
         windowContext.updateWindowContainerSize()
 
-        mediator?.measureAndLayout()
-        sceneSizing.onLayout()
+        mediator?.requestMeasureAndLayout { sceneSizing.onLayout() }
     }
 
     private fun onDidMoveToWindow(window: UIWindow?) {
-        interfaceOrientationObserver.windowScene = window?.windowScene
+        mediaScope.onDidMoveToWindow(window)
 
         window ?: return
 
-        updateInterfaceOrientationState()
-
         layersHolder?.layersViewController?.containerWindow = view.window
         windowContext.window = window
-        updateMotionSpeed()
         lifecycleDelegate.windowScene = window.windowScene
     }
 
-    fun updateInterfaceOrientationState() {
-        currentInterfaceOrientation?.let { interfaceOrientationState.value = it }
-    }
+    fun updateInterfaceOrientationState() = mediaScope.updateInterfaceOrientationState()
 
     fun sceneDidAppear() {
         mediator?.sceneDidAppear()
@@ -243,16 +227,14 @@ internal class ComposeContainer(
         mediator?.sceneWillDisappear()
     }
 
-    fun updateUserInterfaceStyle(style: UIUserInterfaceStyle) {
-        systemThemeState.value = style.asComposeSystemTheme()
-    }
+    fun updateUserInterfaceStyle(style: UIUserInterfaceStyle) =
+        mediaScope.updateUserInterfaceStyle(style)
 
     fun initializeComposeScene() {
         sceneJob = Job()
         touchOracle.start()
-        val frameChoreographer = frameChoreographer ?: error("No window scene found")
-        val containerCoroutineContext =
-            frameChoreographer.coroutineContext + motionDurationScale + sceneJob
+        val frameChoreographer = frameChoreographer ?: error("No window found")
+        val containerCoroutineContext = frameChoreographer.coroutineContext + sceneJob
 
         val layoutInvalidationHandler =
             LayoutInvalidationHandler(containerCoroutineContext) {
@@ -268,8 +250,10 @@ internal class ComposeContainer(
                 },
                 useSeparateRenderThreadWhenPossible = configuration.parallelRendering,
                 draw = { canvas ->
-                    layoutInvalidationHandler.postponeLayoutInvalidationCalls {
-                        mediator?.draw(canvas.asComposeCanvas())
+                    canvasHolder.drawInto(canvas) {
+                        layoutInvalidationHandler.postponeLayoutInvalidationCalls {
+                            mediator?.draw(this@drawInto)
+                        }
                     }
                 },
             )
@@ -317,7 +301,7 @@ internal class ComposeContainer(
                             invalidateDraw = { view.setNeedsDisplay() },
                         )
                     },
-                    interfaceOrientationState = interfaceOrientationState,
+                    mediaScope = mediaScope,
                     schedulePendingInteropViewUpdates = view::setNeedsDisplay,
                 )
                 .also { mediator ->
@@ -326,11 +310,11 @@ internal class ComposeContainer(
                     view.updateMetalView(
                         metalView = metalView,
                         onDidMoveToWindow = ::onDidMoveToWindow,
-                        onLayoutSubviews = ::onLayoutSubviews,
+                        onLayoutSubviews = { onLayoutSubviews(frameChoreographer) },
                         onDraw = { needsSynchronousDraw ->
                             metalView.redrawer.onDraw(
                                 needsSynchronousDraw = needsSynchronousDraw,
-                                needsComposeSceneDraw = mediator.needsComposeSceneDraw,
+                                needsDraw = mediator.needsComposeSceneDraw,
                                 retrievePendingViewUpdatesInteropTransaction =
                                     mediator::retrievePendingViewUpdatesInteropTransaction,
                             )
@@ -338,6 +322,7 @@ internal class ComposeContainer(
                     )
                     view.embedSubview(mediator.overlayView)
 
+                    layoutInvalidationHandler.invalidateLayoutIfNeeded()
                     mediator.setContent(
                         parentCompositionContext = view.findParentCompositionContext()
                     ) {
@@ -345,14 +330,7 @@ internal class ComposeContainer(
                     }
                 }
 
-        activeStateListener =
-            SceneActiveStateListener(getScene = ::windowScene) { isSceneActive ->
-                if (isSceneActive) {
-                    updateMotionSpeed()
-                }
-            }
-
-        interfaceOrientationObserver.isObservingEnabled = true
+        mediaScope.startObserving()
 
         architectureComponentsOwner.navigationEventDispatcher.addInput(navigationEventInput)
         lifecycleDelegate.windowScene = windowScene
@@ -360,11 +338,14 @@ internal class ComposeContainer(
     }
 
     fun disposeComposeScene() {
-        sceneJob.cancel()
+        if (mediator == null) return
+
         // Store the current state in the local savedState property. It is used to
         // provide the saved state to the next Compose scene when the container re-enters
         // the window hierarchy.
         savedState = architectureComponentsOwner.saveState()
+
+        sceneJob.cancel()
         lifecycleDelegate.onLifecycleStateUpdated = null
 
         view.updateMetalView(metalView = null)
@@ -374,12 +355,9 @@ internal class ComposeContainer(
         pressDispatchLog.clear()
         touchOracle.stop()
 
-        activeStateListener?.dispose()
-        activeStateListener = null
-
         layersHolder = null
 
-        interfaceOrientationObserver.isObservingEnabled = false
+        mediaScope.stopObserving()
     }
 
     private fun createComposeSceneContext(
@@ -428,7 +406,7 @@ internal class ComposeContainer(
                         pressDispatchLog = pressDispatchLog,
                         touchOracle = touchOracle,
                         ownerProvider = architectureComponentsOwner,
-                        interfaceOrientationState = interfaceOrientationState,
+                        mediaScope = mediaScope,
                         invalidateLayout = {
                             layersHolder.getLayersViewController().invalidateLayout()
                         },
@@ -436,7 +414,11 @@ internal class ComposeContainer(
                     )
 
                 layer.rootForTestListener = rootForTestListener
-                layersHolder.getLayersViewController().attach(layer)
+                skippingMeasureAndLayout {
+                    // Attaching a new layer may cause unwanted layout call for ComposeContainerView
+                    // beside the default layout and rendering path.
+                    layersHolder.getLayersViewController().attach(layer)
+                }
                 onFontScaleChanged(fontScaleProvider.fontScale)
                 onFocusConditionsChanged()
 
@@ -484,31 +466,12 @@ internal class ComposeContainer(
         CompositionLocalProvider(
             LocalUIViewController provides containingViewController,
             @Suppress("DEPRECATION")
-            LocalSystemTheme provides systemThemeState.value.asComposeSystemTheme(),
+            LocalSystemTheme provides mediaScope.systemTheme.asComposeSystemTheme(),
             content = content,
         )
 
-    private fun updateMotionSpeed() {
-        motionDurationScale.scaleFactor =
-            if (UIAccessibilityIsReduceMotionEnabled()) {
-                // 0f would cause motion to finish in the next frame callback.
-                // See [MotionDurationScale.scaleFactor] for more details.
-                0f
-            } else {
-                1f / (view.window?.layer?.speed?.takeIf { it > 0 } ?: 1f)
-            }
-    }
-
     private val windowScene: UIWindowScene?
         get() = view.window?.windowScene
-}
-
-private fun UIUserInterfaceStyle.asComposeSystemTheme(): SystemTheme {
-    return when (this) {
-        UIUserInterfaceStyle.UIUserInterfaceStyleLight -> SystemTheme.LIGHT
-        UIUserInterfaceStyle.UIUserInterfaceStyleDark -> SystemTheme.DARK
-        else -> SystemTheme.UNKNOWN
-    }
 }
 
 private fun getApplicationLayoutDirection() =
@@ -539,51 +502,5 @@ private class ComposeLayersHolder(
                 layersViewController = layers
                 layers
             }
-    }
-}
-
-private class SceneGeometryObserver(val onGeometryChanged: () -> Unit) : CMPKeyValueObserver() {
-    private val observingKey = "effectiveGeometry"
-
-    var windowScene: UIWindowScene? = null
-        set(value) {
-            if (field == value) return
-            removeObserverIfNeeded()
-            field = value
-            addObserverIfNeeded()
-        }
-
-    var isObservingEnabled = false
-        set(value) {
-            if (field == value) return
-            field = value
-            if (value) {
-                addObserverIfNeeded()
-            } else {
-                removeObserverIfNeeded()
-            }
-        }
-
-    private var isObservingAdded = false
-
-    private fun addObserverIfNeeded() {
-        if (isObservingEnabled && !isObservingAdded) {
-            isObservingAdded = true
-            windowScene?.addObserver(this, observingKey, NSKeyValueObservingOptionNew, null)
-        }
-    }
-
-    private fun removeObserverIfNeeded() {
-        windowScene?.removeObserver(this, observingKey)
-        isObservingAdded = false
-    }
-
-    override fun observeValueForKeyPath(
-        keyPath: String?,
-        ofObject: Any?,
-        change: Map<Any?, *>?,
-        context: CPointer<out CPointed>?,
-    ) {
-        onGeometryChanged()
     }
 }

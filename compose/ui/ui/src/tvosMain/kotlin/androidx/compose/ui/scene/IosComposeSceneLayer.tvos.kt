@@ -19,7 +19,6 @@ package androidx.compose.ui.scene
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionContext
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.State
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
@@ -28,10 +27,10 @@ import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.navigationevent.TvBackNavigationEventInput
 import androidx.compose.ui.platform.FrameChoreographer
+import androidx.compose.ui.platform.IosUiMediaScope
 import androidx.compose.ui.platform.PlatformArchitectureComponentsOwner
 import androidx.compose.ui.platform.PlatformContext
 import androidx.compose.ui.uikit.ComposeContainerConfiguration
-import androidx.compose.ui.uikit.InterfaceOrientation
 import androidx.compose.ui.uikit.LocalUIViewController
 import androidx.compose.ui.uikit.density
 import androidx.compose.ui.uikit.embedSubview
@@ -63,7 +62,7 @@ internal class IosComposeSceneLayer(
     private val pressDispatchLog: TvPressDispatchLog,
     private val touchOracle: SiriRemoteTouchOracle,
     private val ownerProvider: PlatformArchitectureComponentsOwner,
-    private val interfaceOrientationState: State<InterfaceOrientation>,
+    private val mediaScope: IosUiMediaScope,
     private var invalidateLayout: () -> Unit,
     private var invalidateDraw: () -> Unit,
 ) : ComposeSceneLayer {
@@ -113,7 +112,7 @@ internal class IosComposeSceneLayer(
         pressDispatchLog = pressDispatchLog,
         touchOracle = touchOracle,
         composeSceneFactory = ::createComposeScene,
-        interfaceOrientationState = interfaceOrientationState,
+        mediaScope = mediaScope,
         schedulePendingInteropViewUpdates = layersViewController::invalidateDraw,
     ).also {
         interactionView.embedSubview(it.backgroundView)
@@ -170,7 +169,7 @@ internal class IosComposeSceneLayer(
         }
     }
 
-    fun doMeasureAndLayout() = mediator.measureAndLayout()
+    fun doMeasureAndLayout() = mediator.requestMeasureAndLayout()
 
     fun draw(canvas: Canvas) {
         if (scrimColor != null) {
@@ -226,6 +225,7 @@ internal class IosComposeSceneLayer(
         mediator.setContent(parentCompositionContext) {
             ProvideComposeSceneLayerCompositionLocals(content)
         }
+        invalidateLayout()
     }
 
     override fun setKeyEventListener(

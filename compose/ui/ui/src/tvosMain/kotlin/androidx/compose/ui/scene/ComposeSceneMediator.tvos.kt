@@ -21,11 +21,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionContext
 import androidx.compose.runtime.CompositionLocalContext
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalMediaQueryApi
 import androidx.compose.ui.InternalComposeUiApi
+import androidx.compose.ui.UiMediaScope
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -61,6 +62,7 @@ import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.platform.DefaultInputModeManager
 import androidx.compose.ui.platform.DelegateRootForTestListener
 import androidx.compose.ui.platform.FrameChoreographer
+import androidx.compose.ui.platform.IosUiMediaScope
 import androidx.compose.ui.platform.PlatformArchitectureComponentsOwner
 import androidx.compose.ui.platform.PlatformContext
 import androidx.compose.ui.platform.PlatformScreenReader
@@ -81,7 +83,6 @@ import androidx.compose.ui.text.input.EditCommand
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.ImeOptions
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.uikit.InterfaceOrientation
 import androidx.compose.ui.uikit.LocalUIView
 import androidx.compose.ui.uikit.OnFocusBehavior
 import androidx.compose.ui.uikit.density
@@ -407,8 +408,6 @@ private class TvOverlayInputView(
     var isInterceptingOutsideEvents: Boolean = false
     var onOutsidePointerEvent: (PointerEventType) -> Unit = {}
 
-    private var onAppeared: (() -> Unit)? = null
-
     init {
         // multipleTouchEnabled not available on tvOS K/N bindings
     }
@@ -521,30 +520,12 @@ private class TvBackgroundInputView(
     private var isPointInsideInteractionBounds: (CValue<CGPoint>) -> Boolean,
 ) : UIView(CGRectZero.readValue()) {
 
-    private var onAppeared: (() -> Unit)? = null
-
-    fun runOnceOnAppeared(block: () -> Unit) {
-        onAppeared = {
-            onAppeared = null
-            block()
-        }
-
-        runOnAppearedIfEligible()
-    }
-
-    private fun runOnAppearedIfEligible() {
-        if (window != null && !CGRectIsEmpty(frame)) {
-            onAppeared?.invoke()
-        }
-    }
-
     override fun canBecomeFocused(): Boolean = false
 
     override fun layoutSubviews() {
         super.layoutSubviews()
 
         onLayoutSubviews()
-        runOnAppearedIfEligible()
     }
 
     override fun didMoveToWindow() {
@@ -574,7 +555,6 @@ private class TvBackgroundInputView(
         isPointInsideInteractionBounds = { false }
         onLayoutSubviews = {}
         onMovedToWindow = {}
-        onAppeared = null
     }
 }
 
@@ -589,7 +569,7 @@ internal class ComposeSceneMediator(
     private val navigationEventInput: TvBackNavigationEventInput,
     private val pressDispatchLog: TvPressDispatchLog,
     private val touchOracle: SiriRemoteTouchOracle,
-    interfaceOrientationState: State<InterfaceOrientation>,
+    private val mediaScope: IosUiMediaScope,
     composeSceneFactory: (platformContext: PlatformContext) -> ComposeScene,
     private val schedulePendingInteropViewUpdates: () -> Unit = {},
 ) {
@@ -792,7 +772,7 @@ internal class ComposeSceneMediator(
         WindowInsetsManager(
             windowInsetsViews =
                 listOf({ _overlayView }, { windowContext.window?.rootViewController?.view }),
-            interfaceOrientation = interfaceOrientationState,
+            interfaceOrientation = mediaScope.interfaceOrientationState,
         )
 
     private val tvOSTextInputService =
@@ -839,7 +819,8 @@ internal class ComposeSceneMediator(
             return scene.hasInvalidations() ||
                 frameChoreographer.frameRecomposer.hasPendingWork() ||
                 isLayoutTransitionAnimating ||
-                semanticsOwnerListener.hasInvalidations
+                semanticsOwnerListener.hasInvalidations ||
+                setContent != null
         }
 
     init {
@@ -1648,11 +1629,17 @@ internal class ComposeSceneMediator(
     var isInterceptingOutsideEvents: Boolean by _overlayView::isInterceptingOutsideEvents
     var interactionBounds = IntRect.Zero
 
+    private var setContent: (() -> Unit)? = null
+
     fun setContent(parentCompositionContext: CompositionContext, content: @Composable () -> Unit) {
-        _backgroundView.runOnceOnAppeared {
-            scene.setContent(parentCompositionContext) {
-                ProvideComposeSceneMediatorCompositionLocals {
-                    interopContainer.TrackInteropPlacementContainer(content = content)
+        setContent = {
+            if (_overlayView.window != null && !CGRectIsEmpty(_overlayView.frame)) {
+                setContent = null
+                updateLayout()
+                scene.setContent(parentCompositionContext) {
+                    ProvideComposeSceneMediatorCompositionLocals {
+                        interopContainer.TrackInteropPlacementContainer(content = content)
+                    }
                 }
             }
         }
@@ -1688,8 +1675,16 @@ internal class ComposeSceneMediator(
 
     private var initialFocusPending = true
 
-    fun measureAndLayout() {
-        scene.measureAndLayout()
+    fun requestMeasureAndLayout(completion: () -> Unit = {}) {
+        frameChoreographer.performOutsideRecomposerFrame {
+            setContent?.invoke()
+            scene.measureAndLayout()
+            enterInitialFocusIfNeeded()
+            completion()
+        }
+    }
+
+    private fun enterInitialFocusIfNeeded() {
         // UIKit does not focus the Compose input views on tvOS. Enter the Compose focus tree
         // once layout has placed its targets, without replacing an application's focus request.
         // Keep this pending for screens that initially have no focusable content, but stop after
@@ -1739,6 +1734,7 @@ internal class ComposeSceneMediator(
 
         onPreviewKeyEvent = { false }
         onKeyEvent = { false }
+        setContent = null
 
         frameChoreographer.removeListener(frameChoreographerListener)
         prefetchScheduler.dispose()
@@ -2119,6 +2115,10 @@ internal class ComposeSceneMediator(
     private inner class IosPlatformContext : PlatformContext {
         override val windowInfo: WindowInfo
             get() = windowContext.windowInfo
+
+        @OptIn(ExperimentalMediaQueryApi::class)
+        override val mediaScope: UiMediaScope
+            get() = this@ComposeSceneMediator.mediaScope
 
         override val taskDispatchers: TaskDispatchers =
             object : TaskDispatchers {
