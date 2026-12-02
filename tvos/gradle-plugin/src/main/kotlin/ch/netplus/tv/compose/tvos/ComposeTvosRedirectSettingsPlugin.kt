@@ -126,6 +126,7 @@ class ComposeTvosRedirectSettingsPlugin : Plugin<Settings> {
             // state rather than accumulating stale entries from a previous build sharing the
             // same daemon.
             TvosDiagnosticsBookkeeping.resetDiagnostics()
+            TvosVariantInjectionRule.forgetEmptyDiscoveries()
             ComposeTvosRedirectPlugin.resetTvosTargetDetection()
 
             val verbose = extension.verbose.get()

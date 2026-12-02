@@ -693,6 +693,17 @@ abstract class TvosVariantInjectionRule @Inject constructor(
         // settings-plugin-local `variantCache`.
         private val variantCache = ConcurrentHashMap<String, List<TvosVariant>>()
 
+        /**
+         * Drops the memoized empty lookups, once per build. An empty list is also what a
+         * lookup that reached no repository returns, and this map outlives a build in a warm
+         * daemon: a fork module published after a first failed build would stay invisible
+         * until the daemon dies. A genuine "no tvOS variants" answer costs nothing to ask
+         * again, [TvosVariantDiscovery.discoverVariants] keeps it.
+         */
+        internal fun forgetEmptyDiscoveries() {
+            variantCache.values.removeIf { it.isEmpty() }
+        }
+
         // 1.4.0: memoizes mapForkDependenciesToOfficial's per-edge decision (fork umbrella
         // coordinate -> official umbrella coordinate, or none, plus the D7 inconclusive record).
         // The same fork umbrella is depended on by dozens of fork platform modules x variants,
