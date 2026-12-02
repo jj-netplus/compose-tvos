@@ -142,9 +142,12 @@
     CMP_ABSTRACT_FUNCTION_CALLED
 }
 
+// Writing Tools do not exist on tvOS.
+#if !TARGET_OS_TV
 - (UIWritingToolsResultOptions)allowedWritingToolsResultOptions API_AVAILABLE(ios(18.0)) {
     return UIWritingToolsResultPlainText;
 }
+#endif
 
 - (UITextField *)cmp_proxyTextField {
     if (![self isSecureTextEntry]) {
