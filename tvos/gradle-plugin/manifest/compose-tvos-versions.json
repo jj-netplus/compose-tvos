@@ -1,0 +1,6 @@
+{
+  "schema": 2,
+  "_comment": "Version manifest for compose-tvos-redirect. POLICY (2026-09-03): the fork mirrors JetBrains coordinates 1:1 -- for every org.jetbrains.X:Y:V we publish dev.sajidali.X:Y:V at the IDENTICAL version, differing only by the added tvOS klibs. There are therefore NO version mappings and there must never be any: 1.12 means 1.12, 1.11 means 1.11. Cross-version substitution (and especially stable->alpha) is forbidden, because the tvOS graph would then compile against a different API surface than every other target. A version the fork has not published must fail loudly naming the coordinate, not resolve to something else. Compose 1.12.0 is the supported floor; older lines are not back-published. 'gradlePlugin' is NOT a version mapping: it pins which dev.sajidali.compose:compose-gradle-plugin the org.jetbrains.compose plugin-marker interception substitutes, and is single-valued because only one Compose line is supported.",
+  "mappings": {},
+  "gradlePlugin": "1.12.0"
+}
