@@ -26,14 +26,14 @@ Phases 1–4 of the production-hardening effort are complete on this branch (9+ 
   metadata).
 - **Official-first resolution**: both the metadata-rule injection path and the project-level
   dependency-substitution path check whether the *official* JetBrains artifact already ships a
-  genuine tvOS `klib` before ever introducing a `dev.sajidali` coordinate — this is what unblocked
+  genuine tvOS `klib` before ever introducing a `ch.netplus.tv` coordinate — this is what unblocked
   `org.jetbrains.compose.runtime` (which started shipping real tvOS variants upstream) without
   creating a duplicate-variant Gradle ambiguity.
 - **`org.jetbrains.compose` plugin-marker interception**: substitutes the tvOS-patched
-  `dev.sajidali.compose:compose-gradle-plugin` fork transparently, with an opt-out
+  `ch.netplus.tv.compose:compose-gradle-plugin` fork transparently, with an opt-out
   (`interceptComposeGradlePlugin.set(false)`) and preserved Gradle Plugin Portal fallback for
   consumers who declare no `pluginManagement.repositories` of their own.
-  The standalone `dev.sajidali.compose-tvos-project` plugin id is retired (deprecated on the
+  The standalone `ch.netplus.tv.compose-tvos-project` plugin id is retired (deprecated on the
   Portal, no longer published).
 - **GradleTestKit functional test harness** covering end-to-end plugin behavior against a real
   Gradle invocation, with a content-derived `-ft-<hash>` plugin version so republished test bytes
@@ -41,8 +41,8 @@ Phases 1–4 of the production-hardening effort are complete on this branch (9+ 
 - **`demo/`** rewritten as the canonical tvOS Compose Multiplatform E2E consumer: real
   `compose.runtime`/`foundation`/`material3`/`components.resources`, `navigation-compose`,
   `lifecycle-viewmodel-compose`, tvOS + iOS targets. Verified end-to-end against the published
-  `dev.sajidali` fork (task-10c): compile + link for `tvosArm64`/`tvosSimulatorArm64`, zero
-  `dev.sajidali` leakage into `iosArm64`, Compose Resources packaging exercised through to a
+  `ch.netplus.tv` fork (task-10c): compile + link for `tvosArm64`/`tvosSimulatorArm64`, zero
+  `ch.netplus.tv` leakage into `iosArm64`, Compose Resources packaging exercised through to a
   linked framework.
 - Fork repo (`compose-multiplatform-core`, branch `tvos-publishing`): the coordinate-root rewrite,
   the `compose.platforms` build wiring, closure-audit script
@@ -51,9 +51,9 @@ Phases 1–4 of the production-hardening effort are complete on this branch (9+ 
 
 ## Shipped: Maven Central publication (2026-07-06/07)
 
-The entire ecosystem is published under `dev.sajidali.*` on Maven Central and verified from
+The entire ecosystem is published under `ch.netplus.tv.*` on Maven Central and verified from
 public repositories on a clean machine: core fork libraries, `components-resources`,
-`compose-gradle-plugin`, the `dev.sajidali.compose-tvos` plugin v1.1.0 (with its plugin
+`compose-gradle-plugin`, the `ch.netplus.tv.compose-tvos` plugin v1.1.0 (with its plugin
 marker), and — as of 2026-07-07 — the `material3.adaptive` family plus `window-core`. The
 live version manifest is served from this repo's `main` branch. A demo app was run on an
 Apple TV simulator with Compose resources rendering (see the docs site's app-embedding page).
@@ -61,7 +61,7 @@ Apple TV simulator with Compose resources rendering (see the docs site's app-emb
 ## Near-term
 
 - ~~**Gradle Plugin Portal listing**~~ — approved and live (2026-07-07):
-  https://plugins.gradle.org/plugin/dev.sajidali.compose-tvos — the quickstart is now a single
+  https://plugins.gradle.org/plugin/ch.netplus.tv.compose-tvos — the quickstart is now a single
   `plugins {}` line with zero `pluginManagement` configuration.
 - **Release cadence policy**: publish one fork line per Compose *stable* release; map
   intermediate requested versions onto it via the remote manifest. Rationale: Central Portal
@@ -100,10 +100,10 @@ before/around the 1.1.0 tag):
   legitimately never resolves at any version still (correctly) warns; this is not fixable without
   restructuring `TvosVariantInjectionRule` to defer reporting until after conflict resolution,
   which the current `ComponentMetadataRule` API doesn't offer a hook for.
-- `-Pcompose.platforms` in the fork is additive, not exclusive: every `dev.sajidali` umbrella
+- `-Pcompose.platforms` in the fork is additive, not exclusive: every `ch.netplus.tv` umbrella
   module still carries variants for every default JetBrains target (android/desktop/ios/js/macos/
   wasmJs) in addition to tvOS. Harmless for tvOS consumers (this plugin only ever redirects tvOS
-  configurations) but means `dev.sajidali` artifacts are not "tvOS-only" — documented, not
+  configurations) but means `ch.netplus.tv` artifacts are not "tvOS-only" — documented, not
   currently worth the build-logic change to restrict (see `stage-central-bundle.sh`'s header for
   the explicit policy decision).
 
@@ -112,8 +112,8 @@ before/around the 1.1.0 tag):
 **Library-author publish-time rewrite** (formerly "Option B" in this file's earlier draft):
 instead of (or in addition to) this plugin's build-time redirect, a companion *publishing* plugin
 that lets third-party KMP library authors rewrite their own tvOS variant metadata to depend on
-`dev.sajidali.compose.*` directly at publish time — so `io.coil-kt:coil-compose-tvosarm64` (for
-example) could depend on `dev.sajidali.compose.ui:ui-tvosarm64` instead of a
+`ch.netplus.tv.compose.*` directly at publish time — so `io.coil-kt:coil-compose-tvosarm64` (for
+example) could depend on `ch.netplus.tv.compose.ui:ui-tvosarm64` instead of a
 never-published-for-tvOS `org.jetbrains.compose.ui:ui-tvosarm64`. This is real ecosystem-growth
 work (reaching out to library maintainers, a documented publish-time integration guide) and is
 explicitly out of scope until this plugin's consumer-side story is fully shipped and stable on

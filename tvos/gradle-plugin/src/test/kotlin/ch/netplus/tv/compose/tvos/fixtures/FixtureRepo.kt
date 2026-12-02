@@ -1,4 +1,4 @@
-package dev.sajidali.compose.tvos.fixtures
+package ch.netplus.tv.compose.tvos.fixtures
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray

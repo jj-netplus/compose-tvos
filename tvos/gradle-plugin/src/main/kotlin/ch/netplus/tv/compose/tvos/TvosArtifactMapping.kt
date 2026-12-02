@@ -1,4 +1,4 @@
-package dev.sajidali.compose.tvos
+package ch.netplus.tv.compose.tvos
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -92,7 +92,7 @@ object TvosVariantDiscovery {
      * it, which fits same-repo lookups (e.g. fetching a sibling POM from the repo that's
      * already resolving the component). Here the rule fires on `org.jetbrains` components but
      * must probe a configurable list of *independent* repository URLs for the unrelated
-     * `dev.sajidali` TARGET coordinate's module metadata — a cross-repository, multi-URL
+     * `ch.netplus.tv` TARGET coordinate's module metadata — a cross-repository, multi-URL
      * search `RepositoryResourceAccessor` isn't built for — so a direct, offline-aware,
      * redirect-bounded `HttpURLConnection`/file path is used instead.
      *
@@ -374,7 +374,7 @@ object TvosVariantDiscovery {
 
     /**
      * Extracts the set of `org.jetbrains.kotlin.native.target` values present in [variants] --
-     * used by [dev.sajidali.compose.tvos.TvosVariantInjectionRule] (Task 10b, Phase 4 blocker
+     * used by [ch.netplus.tv.compose.tvos.TvosVariantInjectionRule] (Task 10b, Phase 4 blocker
      * fix) to determine which tvOS native targets an OFFICIAL module already ships upstream
      * (e.g. `org.jetbrains.compose.runtime` already publishes a real `tvosArm64` variant), so
      * injection can skip re-adding a colliding variant for those targets rather than producing
@@ -394,7 +394,7 @@ object TvosVariantDiscovery {
      * derivation (`tvos_arm64` -> `tvosarm64`), case-insensitively, so it stays symmetric with
      * how a real platform-module suffix is derived from a native target elsewhere in this file.
      *
-     * Used by [dev.sajidali.compose.tvos.ComposeTvosRedirectPlugin]'s project-level dependency
+     * Used by [ch.netplus.tv.compose.tvos.ComposeTvosRedirectPlugin]'s project-level dependency
      * substitution to skip substituting a tvOS-suffixed coordinate to the fork when the official
      * umbrella already provides that exact native target itself -- the same official-first
      * pre-check [TvosVariantInjectionRule] performs before injecting (Task 10b), applied to the
@@ -782,19 +782,19 @@ object ComposeModules {
 
     /**
      * Default group redirects whose target is NOT derived via [TvosArtifactMapping.mapGroupId]'s
-     * `org.jetbrains` -> `dev.sajidali` prefix replace, because the source group isn't rooted at
+     * `org.jetbrains` -> `ch.netplus.tv` prefix replace, because the source group isn't rooted at
      * `org.jetbrains` in the first place. `androidx.tv` is a Google coordinate, so its fork
-     * target is a prepend (`androidx.tv` -> `dev.sajidali.androidx.tv`), not a replace -- these
+     * target is a prepend (`androidx.tv` -> `ch.netplus.tv.androidx.tv`), not a replace -- these
      * entries are merged into the final group-mapping table as explicit, literal targets.
      *
      * `io.insert-koin` (Koin) and `io.coil-kt.coil3` (Coil) are third-party coordinates with the
      * same shape: neither is rooted at `org.jetbrains`, so each gets its own explicit, literal
-     * fork target (`io.insert-koin` -> `dev.sajidali.koin`, `io.coil-kt.coil3` -> `dev.sajidali.coil3`).
+     * fork target (`io.insert-koin` -> `ch.netplus.tv.koin`, `io.coil-kt.coil3` -> `ch.netplus.tv.coil3`).
      */
     val EXPLICIT_GROUP_TARGETS = mapOf(
-        "androidx.tv" to "dev.sajidali.androidx.tv",
-        "io.insert-koin" to "dev.sajidali.koin",
-        "io.coil-kt.coil3" to "dev.sajidali.coil3"
+        "androidx.tv" to "ch.netplus.tv.androidx.tv",
+        "io.insert-koin" to "ch.netplus.tv.koin",
+        "io.coil-kt.coil3" to "ch.netplus.tv.coil3"
     )
 }
 
@@ -802,7 +802,7 @@ object ComposeModules {
  * Modules JetBrains already publishes for tvOS on Maven Central, with real `tvosArm64` and
  * `tvosSimulatorArm64` leaf artifacts (`<module>-tvosarm64` / `<module>-tvossimulatorarm64`
  * `.module` and `.klib` both present). These are out of scope for the fork: no
- * `dev.sajidali` twin is published for them and a consumer must resolve the plain
+ * `ch.netplus.tv` twin is published for them and a consumer must resolve the plain
  * `org.jetbrains` coordinate. Every entry maps `group:module` to the FIRST version from which
  * every later version on Central was verified to carry both tvOS leaves (checked 2026-09-23,
  * against every published version at or above the floor). Below the floor the regular
@@ -851,7 +851,7 @@ object UpstreamTvosModules {
         }
 
     /**
-     * The official `group to module` a fork umbrella coordinate (`dev.sajidali.compose.runtime`,
+     * The official `group to module` a fork umbrella coordinate (`ch.netplus.tv.compose.runtime`,
      * `runtime`) stands in for, when it is a module listed here; `null` otherwise.
      */
     fun officialFor(forkGroup: String, forkModule: String): Pair<String, String>? =
@@ -892,7 +892,7 @@ object UpstreamTvosModules {
  */
 object ComposeArtifacts {
     private const val JETBRAINS_PREFIX = "org.jetbrains"
-    private const val TARGET_PREFIX = "dev.sajidali"
+    private const val TARGET_PREFIX = "ch.netplus.tv"
 
     val ALL = setOf(
         "org.jetbrains.androidx.navigation:navigation-compose",
@@ -1045,9 +1045,9 @@ object ComposeVersions {
         mappings.mapKeys { (key, _) -> if (!key.contains(":")) "*:$key" else key }
 
     /**
-     * Inverse of [resolveVersion], used by [dev.sajidali.compose.tvos.TvosVariantInjectionRule]
+     * Inverse of [resolveVersion], used by [ch.netplus.tv.compose.tvos.TvosVariantInjectionRule]
      * when it maps a fork platform module's dependency on a fork umbrella
-     * (`dev.sajidali.G:M:forkVersion`) back to the official umbrella it stands in for: the
+     * (`ch.netplus.tv.G:M:forkVersion`) back to the official umbrella it stands in for: the
      * OFFICIAL versions that [resolveVersion] could have redirected to [forkVersion] for
      * `groupId:artifactId`.
      *
@@ -1116,7 +1116,7 @@ object ComposeVersions {
  */
 object TvosArtifactMapping {
     private const val SOURCE_PREFIX = "org.jetbrains"
-    private const val TARGET_PREFIX = "dev.sajidali"
+    private const val TARGET_PREFIX = "ch.netplus.tv"
 
     fun isTvosArtifact(moduleName: String): Boolean =
         TvosTargets.matchesTvosSuffix(moduleName)
@@ -1133,12 +1133,12 @@ object TvosArtifactMapping {
 
     // Verified against the fork's coordinateRoot rewrite (JetBrainsPublication.mavenGroupFor,
     // see .superpowers/sdd/task-8a-report.md): the fork parameterizes only the ROOT segment
-    // ("org.jetbrains" -> coordinateRoot="dev.sajidali") of both JETBRAINS_COMPOSE_GROUP_PREFIX
+    // ("org.jetbrains" -> coordinateRoot="ch.netplus.tv") of both JETBRAINS_COMPOSE_GROUP_PREFIX
     // ("$coordinateRoot.compose.") and JETBRAINS_FORK_GROUP_PREFIX ("$coordinateRoot.androidx.");
     // everything after the root is untouched. A prefix-only string replace therefore reproduces
     // the fork's rewrite exactly for every group in ComposeModules.ALL, including the new
-    // D14 groups, e.g. "org.jetbrains.androidx.lifecycle" -> "dev.sajidali.androidx.lifecycle"
-    // and "org.jetbrains.compose.annotation-internal" -> "dev.sajidali.compose.annotation-internal".
+    // D14 groups, e.g. "org.jetbrains.androidx.lifecycle" -> "ch.netplus.tv.androidx.lifecycle"
+    // and "org.jetbrains.compose.annotation-internal" -> "ch.netplus.tv.compose.annotation-internal".
     fun mapGroupId(sourceGroupId: String): String =
         sourceGroupId.replace(SOURCE_PREFIX, TARGET_PREFIX)
 }

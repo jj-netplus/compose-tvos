@@ -1,4 +1,4 @@
-package dev.sajidali.compose.tvos
+package ch.netplus.tv.compose.tvos
 
 import org.gradle.api.model.ObjectFactory
 import org.gradle.api.provider.MapProperty
@@ -11,7 +11,7 @@ import javax.inject.Inject
  * Usage in settings.gradle.kts:
  * ```kotlin
  * plugins {
- *     id("dev.sajidali.compose-tvos") version "x.x.x"
+ *     id("ch.netplus.tv.compose-tvos") version "x.x.x"
  * }
  *
  * composeTvos {
@@ -41,15 +41,12 @@ abstract class ComposeTvosRedirectSettingsExtension @Inject constructor(
     val repositoryUrl: Property<String> = objects.property(String::class.java)
 
     /**
-     * URL of the version override manifest. The plugin defaults the unmapped case to
-     * the original requested version (same-version convention), so this manifest only
-     * needs to list exceptions where the tvOS fork is published at a different version
-     * than upstream (e.g. material3 alpha tracks).
-     *
-     * Set to an empty string to disable manifest fetching entirely.
+     * URL of an optional version override manifest. Empty by default: the fork mirrors
+     * JetBrains versions one to one, so a requested version maps to the same version and
+     * nothing is fetched. A manifest only lists exceptions where a fork artifact is
+     * published at a different version than upstream.
      */
-    val manifestUrl: Property<String> = objects.property(String::class.java)
-        .convention("https://raw.githubusercontent.com/sajidalidev/compose-tvos/main/manifest/compose-tvos-versions.json")
+    val manifestUrl: Property<String> = objects.property(String::class.java).convention("")
 
     /**
      * Additional library groups to redirect for tvOS support.
@@ -58,7 +55,7 @@ abstract class ComposeTvosRedirectSettingsExtension @Inject constructor(
      * Example:
      * ```kotlin
      * composeTvos {
-     *     additionalGroups.put("io.insert-koin", "dev.sajidali.koin")
+     *     additionalGroups.put("io.insert-koin", "ch.netplus.tv.koin")
      * }
      * ```
      */
@@ -72,7 +69,7 @@ abstract class ComposeTvosRedirectSettingsExtension @Inject constructor(
      * Example:
      * ```kotlin
      * composeTvos {
-     *     additionalArtifacts.put("io.coil-kt.coil3:coil-compose", "dev.sajidali.coil3:coil-compose")
+     *     additionalArtifacts.put("io.coil-kt.coil3:coil-compose", "ch.netplus.tv.coil3:coil-compose")
      * }
      * ```
      */
@@ -102,7 +99,7 @@ abstract class ComposeTvosRedirectSettingsExtension @Inject constructor(
      * When true, the end-of-build diagnostics summary throws a [org.gradle.api.GradleException]
      * (failing the configuration) instead of only warning when a redirect-eligible module (a
      * module this plugin would inject tvOS variants into) has empty tvOS variant discovery --
-     * e.g. the `dev.sajidali` fork artifacts do not exist for the requested version. The
+     * e.g. the `ch.netplus.tv` fork artifacts do not exist for the requested version. The
      * exception message lists every such module.
      *
      * Like the warning it replaces, this only fires when the consuming project declares at
@@ -118,7 +115,7 @@ abstract class ComposeTvosRedirectSettingsExtension @Inject constructor(
      * When true (the default), a `plugins { id("org.jetbrains.compose") }` request in a
      * consumer project build script is transparently intercepted via
      * `pluginManagement.resolutionStrategy.eachPlugin` and substituted (`useModule`) to the
-     * tvOS-patched `dev.sajidali.compose:compose-gradle-plugin` fork -- the same fork that
+     * tvOS-patched `ch.netplus.tv.compose:compose-gradle-plugin` fork -- the same fork that
      * publishes the resource-packaging support tvOS builds need -- so consumers get tvOS
      * resource packaging with no consumer-side plugin-id change. Set to false to resolve
      * `org.jetbrains.compose` normally (Gradle Plugin Portal / JetBrains Space), e.g. if a
@@ -128,7 +125,7 @@ abstract class ComposeTvosRedirectSettingsExtension @Inject constructor(
         objects.property(Boolean::class.java).convention(true)
 
     /**
-     * Optional version override for the substituted `dev.sajidali.compose:compose-gradle-plugin`
+     * Optional version override for the substituted `ch.netplus.tv.compose:compose-gradle-plugin`
      * artifact (see [interceptComposeGradlePlugin]). Version resolution, first non-null wins:
      * this property -> the manifest's `gradlePlugin` field -> the REQUESTED plugin version
      * (same-version convention, mirroring [versionMappings]'s default).

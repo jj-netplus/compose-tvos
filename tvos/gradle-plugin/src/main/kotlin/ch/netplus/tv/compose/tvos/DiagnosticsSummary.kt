@@ -1,4 +1,4 @@
-package dev.sajidali.compose.tvos
+package ch.netplus.tv.compose.tvos
 
 import org.gradle.api.GradleException
 import org.gradle.api.logging.Logger
@@ -133,9 +133,9 @@ internal object DiagnosticsSummary {
         return "[ComposeTvos] WARNING: tvOS variant discovery found nothing for " +
             "${emptyDiscoveries.size} redirect-eligible module(s); tvOS builds depending on " +
             "them will fail to resolve:\n$listed$moreLine\n" +
-            "Check that dev.sajidali artifacts exist for the requested version, set " +
+            "Check that ch.netplus.tv artifacts exist for the requested version, set " +
             "composeTvos.versionMappings to point at a version that does, or see: " +
-            "https://github.com/sajidalidev/compose-tvos#readme"
+            "https://github.com/jj-netplus/compose-tvos#readme"
     }
 
     internal fun strictFailureMessage(emptyDiscoveries: List<EmptyDiscoveryRecord>): String {

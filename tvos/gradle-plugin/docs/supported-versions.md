@@ -9,7 +9,7 @@ permalink: /supported-versions.html
 
 ## Covered groups
 
-The plugin redirects these `org.jetbrains.*` groups to their `dev.sajidali.*` tvOS-fork twin
+The plugin redirects these `org.jetbrains.*` groups to their `ch.netplus.tv.*` tvOS-fork twin
 whenever a tvOS Kotlin target requests them ("covered" means: the plugin will look for a tvOS
 `klib` for any artifact under these groups, official-first, falling back to the fork):
 
@@ -37,12 +37,12 @@ whenever a tvOS Kotlin target requests them ("covered" means: the plugin will lo
 Three third-party groups are redirected by default as well (a consumer's
 own `additionalGroups` can still override them):
 
-- `androidx.tv` (`tv-material`) → `dev.sajidali.androidx.tv` — the fork's Compose Multiplatform
+- `androidx.tv` (`tv-material`) → `ch.netplus.tv.androidx.tv` — the fork's Compose Multiplatform
   port of Android TV's `tv-material`
-- `io.insert-koin` → `dev.sajidali.koin` — only the modules upstream Koin does not ship tvOS
+- `io.insert-koin` → `ch.netplus.tv.koin` — only the modules upstream Koin does not ship tvOS
   klibs for (`koin-compose`, `koin-compose-viewmodel`); `koin-core`/`koin-core-viewmodel` are
   official-first and stay on the stock artifact
-- `io.coil-kt.coil3` → `dev.sajidali.coil3` — Coil 3 (`coil`, `coil-core`, `coil-compose`,
+- `io.coil-kt.coil3` → `ch.netplus.tv.coil3` — Coil 3 (`coil`, `coil-core`, `coil-compose`,
   `coil-compose-core`, `coil-network-core`, `coil-network-ktor3`, `coil-network-cache-control`,
   `coil-svg`)
 
@@ -54,12 +54,12 @@ libraries that publish their own tvOS-less umbrella artifacts the same way JetBr
 
 ## Version matrix
 
-The fork republishes upstream Compose Multiplatform/AndroidX libraries under `dev.sajidali.*`
+The fork republishes upstream Compose Multiplatform/AndroidX libraries under `ch.netplus.tv.*`
 with tvOS `klib`s added. Versions currently published (verify against the
-[manifest](https://github.com/sajidalidev/compose-tvos/blob/main/manifest/compose-tvos-versions.json)
+[manifest](https://github.com/jj-netplus/compose-tvos/blob/main/manifest/compose-tvos-versions.json)
 ). Every version below is the version JetBrains published; the fork mirrors it exactly:
 
-| Component | Published `dev.sajidali` version |
+| Component | Published `ch.netplus.tv` version |
 |---|---|
 | `compose.{ui,foundation,runtime,animation,material,components}` | `1.12.0` |
 | `compose.material3` (JetBrains' pairing for the 1.12.0 Compose line) | `1.12.0-alpha03` |
@@ -79,7 +79,7 @@ with tvOS `klib`s added. Versions currently published (verify against the
 ## Version policy: exact JetBrains versions, no mappings
 
 The fork mirrors JetBrains coordinates one-to-one. For every `org.jetbrains.X:Y:V` it publishes
-`dev.sajidali.X:Y:V` at the **identical version**, differing only by the added tvOS `klib`s. The
+`ch.netplus.tv.X:Y:V` at the **identical version**, differing only by the added tvOS `klib`s. The
 version you request is the version you get.
 
 There are no version mappings, and there will not be any. A request for `1.12` resolves to `1.12`
@@ -94,7 +94,7 @@ tvOS, move to Compose 1.12.0 or newer; every library in the
 [community-verified table](library-authors.html#community-verified-libraries) did exactly that.
 
 The manifest still exists for one non-version reason: `gradlePlugin` pins which
-`dev.sajidali.compose:compose-gradle-plugin` the `org.jetbrains.compose` plugin-marker
+`ch.netplus.tv.compose:compose-gradle-plugin` the `org.jetbrains.compose` plugin-marker
 interception substitutes. It is single-valued because only one Compose line is supported.
 
 ## Not (yet) supported

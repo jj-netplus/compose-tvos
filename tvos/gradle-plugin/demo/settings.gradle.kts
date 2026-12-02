@@ -2,7 +2,7 @@ rootProject.name = "demo"
 
 // Consumes the plugin from THIS branch's source tree (composite build), not a published
 // coordinate — the demo always tracks the branch-under-development. Real consumers instead
-// declare `id("dev.sajidali.compose-tvos") version "1.1.0"` (see README) and resolve the
+// declare `id("ch.netplus.tv.compose-tvos") version "1.1.0"` (see README) and resolve the
 // plugin from mavenLocal/Central/the Gradle Plugin Portal; this project intentionally omits
 // the version because includeBuild substitutes the plugin marker by group:module coordinate
 // alone, ignoring any version string.
@@ -17,7 +17,7 @@ pluginManagement {
 }
 
 plugins {
-    id("dev.sajidali.compose-tvos")
+    id("ch.netplus.tv.compose-tvos")
 }
 
 composeTvos {
@@ -30,7 +30,7 @@ composeTvos {
     // first"), so compose.runtime/compose.foundation/compose.ui and, on this machine,
     // material3/androidx.lifecycle/androidx.savedstate (whichever already publish real tvOS
     // klibs upstream at the exact requested version) resolve straight through to their OWN
-    // official coordinates -- no versionMappings entry, no dev.sajidali involvement at all.
+    // official coordinates -- no versionMappings entry, no ch.netplus.tv involvement at all.
     //
     // Reassessed (task-10c) against task-10-report.md's original 5-entry list: 3 entries were
     // dropped because they no longer do anything useful --
@@ -44,7 +44,7 @@ composeTvos {
     // 2 entries remain, confirmed still required by direct live-repo checks (not just this
     // machine's mavenLocal state) -- these are the actual Phase 5 manifest deliverable:
     //   - org.jetbrains.compose.material3:material3:1.11.0-alpha07 has NO tvOS variant on the
-    //     real JetBrains dev repo (23 variants, none tvOS); dev.sajidali only republished
+    //     real JetBrains dev repo (23 variants, none tvOS); ch.netplus.tv only republished
     //     material3 at 1.5.0-alpha22, a different version line entirely (material3 tracks its
     //     own alpha line, independent of compose.version). Without this mapping, resolution
     //     fails outright on a clean machine (this dev machine's mavenLocal happens to carry a
@@ -53,7 +53,7 @@ composeTvos {
     //     task-10-report.md §4.1 -- but that is machine-specific pollution, not a fact a clean
     //     consumer machine can rely on).
     //   - org.jetbrains.androidx.navigation:navigation-compose has NO tvOS variant upstream at
-    //     ANY version (confirmed live, 23 variants none tvOS); dev.sajidali only republished it
+    //     ANY version (confirmed live, 23 variants none tvOS); ch.netplus.tv only republished it
     //     at 2.10.0-alpha05, while the latest real official release (used in commonMain so
     //     iOS/Android also resolve it) is 2.10.0-alpha02. Removing this mapping reproduces
     //     "Could not resolve org.jetbrains.androidx.navigation:navigation-compose:2.10.0-alpha02"

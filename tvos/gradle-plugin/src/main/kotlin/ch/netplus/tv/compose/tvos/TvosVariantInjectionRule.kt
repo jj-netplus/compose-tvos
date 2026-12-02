@@ -1,4 +1,4 @@
-package dev.sajidali.compose.tvos
+package ch.netplus.tv.compose.tvos
 
 import org.gradle.api.artifacts.CacheableRule
 import org.gradle.api.artifacts.ComponentMetadataContext
@@ -64,7 +64,7 @@ data class SkippedAlreadySupportedRecord(
 
 /**
  * D7 (1.4.2, fail-closed official rewrite): a dependency edge of a fork tvOS platform module
- * ([forkModule], e.g. `dev.sajidali.compose.ui:ui-tvosarm64:1.12.0`) onto a fork umbrella
+ * ([forkModule], e.g. `ch.netplus.tv.compose.ui:ui-tvosarm64:1.12.0`) onto a fork umbrella
  * ([forkCoordinate]) that [TvosVariantInjectionRule.mapForkDependenciesToOfficial] deliberately
  * left pointing at the fork because the official counterpart ([officialCoordinate]) could not be
  * CONFIRMED usable -- as opposed to being confirmed absent, which is silent. [reason] says which
@@ -111,8 +111,8 @@ data class DiagnosticsSnapshot(
  * dependency onto the resolved target coordinate.
  *
  * Since 1.4.0 the same rule also fires on the FORK's tvOS platform modules
- * (`dev.sajidali.G:M-tvosarm64` etc., i.e. the targets the injected variants point at) and
- * maps their dependencies on fork umbrellas (`dev.sajidali.G2:M2`) back to the official
+ * (`ch.netplus.tv.G:M-tvosarm64` etc., i.e. the targets the injected variants point at) and
+ * maps their dependencies on fork umbrellas (`ch.netplus.tv.G2:M2`) back to the official
  * umbrellas (`org.jetbrains.G2:M2`) -- see [mapForkDependenciesToOfficial] for why.
  */
 @CacheableRule
@@ -184,7 +184,7 @@ abstract class TvosVariantInjectionRule @Inject constructor(
         // Re-uses the exact same discoverVariants/parseModuleMetadata path, repository list, and
         // disk/memory caching as the target lookup below, keyed by the OFFICIAL coordinate --
         // naturally distinct from the target coordinate's own cache key, since the redirect
-        // target always carries a different (dev.sajidali-mapped) group. A failed/empty
+        // target always carries a different (ch.netplus.tv-mapped) group. A failed/empty
         // official-metadata fetch (offline, network error, or a parse failure on well-formed
         // metadata) degrades to an empty set here, same as discoverVariants's existing
         // never-throw contract.
@@ -235,7 +235,7 @@ abstract class TvosVariantInjectionRule @Inject constructor(
 
         // That fallback (empty officialVariants -> nothing already supported -> inject
         // everything discovered, i.e. the previous, unconditional behavior) is deliberately
-        // chosen over failing closed: injection is only reachable when the TARGET dev.sajidali
+        // chosen over failing closed: injection is only reachable when the TARGET ch.netplus.tv
         // metadata was already fetchable, and a wrongly-SKIPPED injection breaks tvOS builds
         // outright, whereas a wrongly-ADDED injection only breaks the (rare)
         // already-officially-supported case -- exactly the case this whole check exists to
@@ -332,7 +332,7 @@ abstract class TvosVariantInjectionRule @Inject constructor(
     }
 
     /**
-     * A tvOS platform module published by the fork, e.g. `dev.sajidali.compose.ui:ui-tvosarm64`:
+     * A tvOS platform module published by the fork, e.g. `ch.netplus.tv.compose.ui:ui-tvosarm64`:
      * the module an injected variant's dependency (see [injectTvosVariants]) points at. Official
      * platform modules (`org.jetbrains.compose.runtime:runtime-tvosarm64`) never match because
      * their group is a mapping SOURCE, not a target.
@@ -342,7 +342,7 @@ abstract class TvosVariantInjectionRule @Inject constructor(
 
     /**
      * 1.4.0 (shared-source-set metadata fix): rewrites every dependency of a fork tvOS platform
-     * module that points at a fork UMBRELLA (`dev.sajidali.G2:M2:forkVersion`) to the official
+     * module that points at a fork UMBRELLA (`ch.netplus.tv.G2:M2:forkVersion`) to the official
      * umbrella it mirrors (`org.jetbrains.G2:M2:officialVersion`), for all of the module's
      * variants. The official umbrella then receives its own injected tvOS variant from
      * [execute] exactly as a directly declared dependency would (or, official-first, resolves
@@ -357,7 +357,7 @@ abstract class TvosVariantInjectionRule @Inject constructor(
      * soon as one platform compilation does not contain it at all. Before 1.4.0 the injected
      * variant handed resolution over to the fork's platform module, whose dependencies name the
      * fork's own umbrellas, so `org.jetbrains.compose.ui:ui-graphics` (transitively requested by
-     * `ui`) existed in the iOS/JVM/JS graphs but only `dev.sajidali.compose.ui:ui-graphics` existed
+     * `ui`) existed in the iOS/JVM/JS graphs but only `ch.netplus.tv.compose.ui:ui-graphics` existed
      * in the tvOS graphs: the transformation dropped `ui-graphics` (and every other transitive
      * Compose module) from `compileCommonMainKotlinMetadata`'s classpath, while a module
      * declared DIRECTLY in `commonMain` survived only because its official umbrella was itself
@@ -380,7 +380,7 @@ abstract class TvosVariantInjectionRule @Inject constructor(
      *
      * Only fork platform modules are touched -- they are reachable solely through tvOS
      * resolution -- so a consumer without tvOS targets sees byte-identical resolution, and a
-     * consumer's own explicitly declared `dev.sajidali.*` coordinates are never rewritten.
+     * consumer's own explicitly declared `ch.netplus.tv.*` coordinates are never rewritten.
      */
     private fun mapForkDependenciesToOfficial(metadata: ComponentMetadataDetails, forkModule: String) {
         metadata.allVariants { variant ->
@@ -411,7 +411,7 @@ abstract class TvosVariantInjectionRule @Inject constructor(
         // always goes to the official coordinate at the same version, with no existence probe
         // (the D7 proof below exists for modules whose official tvOS coverage is not known).
         // Looked up by the fork coordinate itself, so groups outside the redirect coverage
-        // (dev.sajidali.androidx.window) are handled too.
+        // (ch.netplus.tv.androidx.window) are handled too.
         // Trust assumption: the fork only republishes exact JetBrains versions (no cross-version
         // mappings), so a fork umbrella at version V stands in for org.jetbrains at the same V,
         // and at or above the floor that official V is verified to carry real tvOS leaves.
@@ -450,7 +450,7 @@ abstract class TvosVariantInjectionRule @Inject constructor(
      * only guard was the lenient [TvosVariantDiscovery.targetModuleExists], which reads an
      * inconclusive probe (timeout, 5xx, 401/403, DNS error) and `--offline` as "exists": one
      * flaky repository was enough to rewrite
-     * `dev.sajidali.androidx.navigationevent:navigationevent-compose:1.1.1` to an
+     * `ch.netplus.tv.androidx.navigationevent:navigationevent-compose:1.1.1` to an
      * `org.jetbrains.androidx.navigationevent:navigationevent-compose:1.1.1` JetBrains never
      * published, and `@CacheableRule` then froze that rewrite into Gradle's metadata cache.
      *
@@ -573,7 +573,7 @@ abstract class TvosVariantInjectionRule @Inject constructor(
     /**
      * Fetches (and memoizes) the tvOS variants for `groupId:artifactId:version`, via
      * [TvosVariantDiscovery.discoverVariants]. Shared by both callers in [execute]: the
-     * redirect TARGET coordinate (dev.sajidali-mapped) and, since Task 10b, the OFFICIAL
+     * redirect TARGET coordinate (ch.netplus.tv-mapped) and, since Task 10b, the OFFICIAL
      * coordinate (this component's own identity) used for the already-supported pre-check --
      * these are always different cache keys, since the mapped target group never equals the
      * original (JetBrains) group.

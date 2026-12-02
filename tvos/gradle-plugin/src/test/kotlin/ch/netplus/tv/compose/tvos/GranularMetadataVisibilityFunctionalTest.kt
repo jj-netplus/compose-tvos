@@ -1,4 +1,4 @@
-package dev.sajidali.compose.tvos
+package ch.netplus.tv.compose.tvos
 
 import org.gradle.testkit.runner.GradleRunner
 import org.junit.jupiter.api.io.TempDir
@@ -14,14 +14,14 @@ import kotlin.test.assertTrue
  * the root cause this addresses.
  *
  * Unlike every other functional test in this suite, this one cannot run against the synthetic
- * [dev.sajidali.compose.tvos.fixtures.FixtureRepo]: the defect this fix addresses lives inside
+ * [ch.netplus.tv.compose.tvos.fixtures.FixtureRepo]: the defect this fix addresses lives inside
  * Kotlin Gradle Plugin's `SourceSetVisibilityProvider.getVisibleSourceSets`, which only runs
  * as part of a REAL `compileCommonMainKotlinMetadata` invocation (Kotlin's granular metadata
  * transformation) -- not during plain Gradle dependency-graph resolution, which is all
  * `FixtureRepo`'s zero-byte dummy artifacts and the `resolveGraph` task exercise elsewhere in
  * this suite. Reproducing it needs genuine, compileable klibs with genuine
  * `kotlin-project-structure-metadata.json` content, which only real `org.jetbrains.compose`
- * (Maven Central) and `dev.sajidali.compose` (the fork's own Maven Central publish)
+ * (Maven Central) and `ch.netplus.tv.compose` (the fork's own Maven Central publish)
  * coordinates provide. So this test hits the network (`mavenCentral()` + `google()`, for
  * Compose's own AndroidX common-metadata dependencies -- see the `ui` module's
  * `metadataApiElements` variant, which genuinely depends on `androidx.collection`,
@@ -37,7 +37,7 @@ import kotlin.test.assertTrue
  * directly) and referencing `androidx.compose.ui.Modifier`, a symbol that only exists in the
  * TRANSITIVELY-pulled `ui` module. Before this fix, `compileCommonMainKotlinMetadata` failed
  * with hundreds of "unresolved reference" errors for exactly this shape: the fork's
- * `foundation-tvosarm64` platform module depended on `dev.sajidali.compose.ui:ui` (a different
+ * `foundation-tvosarm64` platform module depended on `ch.netplus.tv.compose.ui:ui` (a different
  * `group:module` identity than the `org.jetbrains.compose.ui:ui` every other participating
  * platform compilation saw), so Kotlin's visibility gate dropped `ui` -- and everything it
  * carries, including `Modifier` -- from `commonMain`'s metadata classpath entirely.
@@ -84,7 +84,7 @@ class GranularMetadataVisibilityFunctionalTest {
             }
 
             plugins {
-                id("dev.sajidali.compose-tvos") version "$pluginVersion"
+                id("ch.netplus.tv.compose-tvos") version "$pluginVersion"
             }
 
             dependencyResolutionManagement {

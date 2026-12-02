@@ -1,8 +1,8 @@
-package dev.sajidali.compose.tvos
+package ch.netplus.tv.compose.tvos
 
 import com.sun.net.httpserver.HttpServer
-import dev.sajidali.compose.tvos.fixtures.FixtureNativeTarget
-import dev.sajidali.compose.tvos.fixtures.FixtureRepo
+import ch.netplus.tv.compose.tvos.fixtures.FixtureNativeTarget
+import ch.netplus.tv.compose.tvos.fixtures.FixtureRepo
 import org.gradle.testkit.runner.BuildResult
 import org.gradle.testkit.runner.GradleRunner
 import org.junit.jupiter.api.BeforeAll
@@ -17,7 +17,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * GradleTestKit functional tests for the `dev.sajidali.compose-tvos` settings plugin.
+ * GradleTestKit functional tests for the `ch.netplus.tv.compose-tvos` settings plugin.
  *
  * Each test generates a consumer Kotlin Multiplatform project in a temp dir, points its
  * `pluginManagement` at the locally published plugin (`build/functional-test-repo`, see
@@ -52,12 +52,12 @@ class ComposeTvosFunctionalTest {
         val umbrella = resolved.single { it.contains("org.jetbrains.compose.ui:ui:$COMPOSE_VERSION ") }
         assertContains(umbrella, "-injected", message = "umbrella must be selected through an injected variant: $umbrella")
         assertTrue(
-            resolved.any { it.contains("dev.sajidali.compose.ui:ui-tvosarm64:$COMPOSE_VERSION") },
+            resolved.any { it.contains("ch.netplus.tv.compose.ui:ui-tvosarm64:$COMPOSE_VERSION") },
             "graph must contain the fork platform module; got:\n${resolved.joinToString("\n")}"
         )
         assertTrue(
             result.artifactLines().any {
-                it.contains("dev.sajidali.compose.ui:ui-tvosarm64:$COMPOSE_VERSION") &&
+                it.contains("ch.netplus.tv.compose.ui:ui-tvosarm64:$COMPOSE_VERSION") &&
                     it.contains("ui-tvosarm64-$COMPOSE_VERSION.klib")
             },
             "artifacts must come from the fork platform module; got:\n${result.artifactLines().joinToString("\n")}"
@@ -110,7 +110,7 @@ class ComposeTvosFunctionalTest {
             "iOS artifacts must come from the official platform module; got:\n${artifacts.joinToString("\n")}"
         )
         (resolved + artifacts).forEach { line ->
-            assertFalse(line.contains("dev.sajidali"), "iOS resolution must not contain fork nodes: $line")
+            assertFalse(line.contains("ch.netplus.tv"), "iOS resolution must not contain fork nodes: $line")
         }
     }
 
@@ -124,7 +124,7 @@ class ComposeTvosFunctionalTest {
 
         val resolved = result.resolvedLines()
         assertTrue(
-            resolved.any { it.contains("dev.sajidali.compose.ui:ui-tvosarm64:$COMPOSE_VERSION") },
+            resolved.any { it.contains("ch.netplus.tv.compose.ui:ui-tvosarm64:$COMPOSE_VERSION") },
             "direct tvOS dependency must be substituted to the fork; got:\n${resolved.joinToString("\n")}"
         )
         assertFalse(
@@ -152,11 +152,11 @@ class ComposeTvosFunctionalTest {
         val umbrella = resolved.single { it.contains("org.jetbrains.compose.ui:ui:$UNMAPPED_VERSION ") }
         assertContains(umbrella, "-injected", message = "umbrella at $UNMAPPED_VERSION must receive injected variants: $umbrella")
         assertTrue(
-            resolved.any { it.contains("dev.sajidali.compose.ui:ui-tvosarm64:$COMPOSE_VERSION") },
+            resolved.any { it.contains("ch.netplus.tv.compose.ui:ui-tvosarm64:$COMPOSE_VERSION") },
             "injected dependency must use the mapped version $COMPOSE_VERSION; got:\n${resolved.joinToString("\n")}"
         )
         assertFalse(
-            resolved.any { it.contains("dev.sajidali") && it.contains(UNMAPPED_VERSION) },
+            resolved.any { it.contains("ch.netplus.tv") && it.contains(UNMAPPED_VERSION) },
             "no fork node may leak the unmapped version $UNMAPPED_VERSION; got:\n${resolved.joinToString("\n")}"
         )
     }
@@ -170,7 +170,7 @@ class ComposeTvosFunctionalTest {
             dependency = "com.example.tv:widgets:$COMPOSE_VERSION",
             composeTvosConfig = """
                 manifestUrl.set("")
-                additionalGroups.put("com.example.tv", "dev.sajidali.example.tv")
+                additionalGroups.put("com.example.tv", "ch.netplus.tv.example.tv")
             """.trimIndent()
         )
 
@@ -180,7 +180,7 @@ class ComposeTvosFunctionalTest {
         val umbrella = resolved.single { it.contains("com.example.tv:widgets:$COMPOSE_VERSION ") }
         assertContains(umbrella, "-injected", message = "additional-group umbrella must receive injected variants: $umbrella")
         assertTrue(
-            resolved.any { it.contains("dev.sajidali.example.tv:widgets-tvosarm64:$COMPOSE_VERSION") },
+            resolved.any { it.contains("ch.netplus.tv.example.tv:widgets-tvosarm64:$COMPOSE_VERSION") },
             "graph must contain the mapped group's platform module; got:\n${resolved.joinToString("\n")}"
         )
     }
@@ -200,7 +200,7 @@ class ComposeTvosFunctionalTest {
         val umbrella = resolved.single { it.contains("org.jetbrains.androidx.lifecycle:lifecycle-runtime:$COMPOSE_VERSION ") }
         assertContains(umbrella, "-injected", message = "umbrella must be selected through an injected variant: $umbrella")
         assertTrue(
-            resolved.any { it.contains("dev.sajidali.androidx.lifecycle:lifecycle-runtime-tvosarm64:$COMPOSE_VERSION") },
+            resolved.any { it.contains("ch.netplus.tv.androidx.lifecycle:lifecycle-runtime-tvosarm64:$COMPOSE_VERSION") },
             "graph must contain the fork platform module for the newly-covered androidx.lifecycle group; got:\n${resolved.joinToString("\n")}"
         )
     }
@@ -225,7 +225,7 @@ class ComposeTvosFunctionalTest {
         val umbrella = resolved.single { it.contains("androidx.tv:tv-material:$COMPOSE_VERSION ") }
         assertContains(umbrella, "-injected", message = "umbrella must be selected through an injected variant: $umbrella")
         assertTrue(
-            resolved.any { it.contains("dev.sajidali.androidx.tv:tv-material-tvosarm64:$COMPOSE_VERSION") },
+            resolved.any { it.contains("ch.netplus.tv.androidx.tv:tv-material-tvosarm64:$COMPOSE_VERSION") },
             "graph must contain the fork platform module for the default androidx.tv redirect; got:\n${resolved.joinToString("\n")}"
         )
     }
@@ -250,7 +250,7 @@ class ComposeTvosFunctionalTest {
         val umbrella = resolved.single { it.contains("io.insert-koin:koin-core:$COMPOSE_VERSION ") }
         assertContains(umbrella, "-injected", message = "umbrella must be selected through an injected variant: $umbrella")
         assertTrue(
-            resolved.any { it.contains("dev.sajidali.koin:koin-core-tvosarm64:$COMPOSE_VERSION") },
+            resolved.any { it.contains("ch.netplus.tv.koin:koin-core-tvosarm64:$COMPOSE_VERSION") },
             "graph must contain the fork platform module for the default io.insert-koin redirect; got:\n${resolved.joinToString("\n")}"
         )
     }
@@ -271,7 +271,7 @@ class ComposeTvosFunctionalTest {
 
             val resolved = result.resolvedLines()
             assertTrue(
-                resolved.any { it.contains("dev.sajidali.compose.ui:ui-tvosarm64:$COMPOSE_VERSION") },
+                resolved.any { it.contains("ch.netplus.tv.compose.ui:ui-tvosarm64:$COMPOSE_VERSION") },
                 "manifest mapping must translate $UNMAPPED_VERSION -> $COMPOSE_VERSION; got:\n${resolved.joinToString("\n")}"
             )
             assertTrue(hits.get() >= 1, "the consumer build must have fetched the manifest from the local server")
@@ -289,7 +289,7 @@ class ComposeTvosFunctionalTest {
         // cache and, on whichever daemon services it, the in-memory one.
         val warm = runResolve(projectDir, target = "tvosArm64")
         assertTrue(
-            warm.resolvedLines().any { it.contains("dev.sajidali.compose.ui:ui-tvosarm64:$COMPOSE_VERSION") },
+            warm.resolvedLines().any { it.contains("ch.netplus.tv.compose.ui:ui-tvosarm64:$COMPOSE_VERSION") },
             "warm run must resolve the fork platform module before testing --offline; got:\n${warm.output}"
         )
 
@@ -302,7 +302,7 @@ class ComposeTvosFunctionalTest {
             .withArguments("resolveGraph", "-PresolveTarget=tvosArm64", "--console=plain", "--offline")
             .build()
         assertTrue(
-            warmOffline.resolvedLines().any { it.contains("dev.sajidali.compose.ui:ui-tvosarm64:$COMPOSE_VERSION") },
+            warmOffline.resolvedLines().any { it.contains("ch.netplus.tv.compose.ui:ui-tvosarm64:$COMPOSE_VERSION") },
             "warm --offline run must still resolve the fork platform module from caches; got:\n${warmOffline.output}"
         )
     }
@@ -340,17 +340,17 @@ class ComposeTvosFunctionalTest {
         // No RESOLVED/ARTIFACT line may ever name a fork coordinate: the base org.jetbrains
         // dependency fails to resolve before any graph walking/printing happens (see the
         // UNRESOLVED assertion below), so nothing is ever actually injected or substituted.
-        // The build's output DOES legitimately mention "dev.sajidali" once, in the Task 5
+        // The build's output DOES legitimately mention "ch.netplus.tv" once, in the Task 5
         // empty-discovery WARN block (offline discovery for this never-before-seen coordinate
         // correctly comes back empty, and this consumer declares tvOS targets) -- that WARN is
         // the intended new signal for exactly this "would have injected but found nothing"
         // case, not a regression, so it is asserted on explicitly rather than forbidden.
         assertTrue(
-            (cold.resolvedLines() + cold.artifactLines()).none { it.contains("dev.sajidali") },
+            (cold.resolvedLines() + cold.artifactLines()).none { it.contains("ch.netplus.tv") },
             "cold --offline run must not inject or resolve any fork coordinate; got:\n${cold.output}"
         )
         assertTrue(
-            cold.output.contains("[ComposeTvos] WARNING") && cold.output.contains("dev.sajidali.compose.ui:ui:$COLD_VERSION"),
+            cold.output.contains("[ComposeTvos] WARNING") && cold.output.contains("ch.netplus.tv.compose.ui:ui:$COLD_VERSION"),
             "cold --offline run must WARN about the empty-discovery module it would have injected; got:\n${cold.output}"
         )
         assertTrue(
@@ -379,7 +379,7 @@ class ComposeTvosFunctionalTest {
             "first run must store a configuration cache entry; got:\n${first.output}"
         )
         assertTrue(
-            first.resolvedLines().any { it.contains("dev.sajidali.compose.ui:ui-tvosarm64:$COMPOSE_VERSION") },
+            first.resolvedLines().any { it.contains("ch.netplus.tv.compose.ui:ui-tvosarm64:$COMPOSE_VERSION") },
             "first run must resolve the fork platform module; got:\n${first.output}"
         )
 
@@ -390,7 +390,7 @@ class ComposeTvosFunctionalTest {
             "second run must reuse the stored configuration cache entry; got:\n${second.output}"
         )
         assertTrue(
-            second.resolvedLines().any { it.contains("dev.sajidali.compose.ui:ui-tvosarm64:$COMPOSE_VERSION") },
+            second.resolvedLines().any { it.contains("ch.netplus.tv.compose.ui:ui-tvosarm64:$COMPOSE_VERSION") },
             "second (cache-reused) run must still resolve the fork platform module; got:\n${second.output}"
         )
     }
@@ -428,7 +428,7 @@ class ComposeTvosFunctionalTest {
             "strictMode must fail the build with its own diagnostic message; got:\n${result.output}"
         )
         assertTrue(
-            result.output.contains("org.jetbrains.compose.ui:ui:$COLD_VERSION -> dev.sajidali.compose.ui:ui:$COLD_VERSION"),
+            result.output.contains("org.jetbrains.compose.ui:ui:$COLD_VERSION -> ch.netplus.tv.compose.ui:ui:$COLD_VERSION"),
             "strictMode failure must list the empty-discovery module and its probed target coordinate; got:\n${result.output}"
         )
     }
@@ -459,7 +459,7 @@ class ComposeTvosFunctionalTest {
         writeConsumerProject(warmupProjectDir, dependency = "org.jetbrains.compose.ui:ui:$COMPOSE_VERSION")
         runResolve(warmupProjectDir, target = "tvosArm64")
 
-        // COLD_VERSION has no dev.sajidali fork counterpart published at all (see its
+        // COLD_VERSION has no ch.netplus.tv fork counterpart published at all (see its
         // declaration below) -- exactly the "would have injected but found nothing" shape --
         // but this consumer declares ONLY an iOS target, so the tvOS-target-detection guard
         // (ComposeTvosRedirectPlugin.detectTvosTargets) must never flip its flag, and the
@@ -498,7 +498,7 @@ class ComposeTvosFunctionalTest {
     ) {
         // Consumer-visible regression guard for the gate (e) fix (task-10c-report.md): a module
         // requested at an OLD, fork-less version (OLD_LOSER_VERSION) alongside a direct request
-        // at COMPOSE_VERSION (which DOES have a working dev.sajidali fork) in the SAME graph.
+        // at COMPOSE_VERSION (which DOES have a working ch.netplus.tv fork) in the SAME graph.
         // Gradle's own conflict resolution keeps only COMPOSE_VERSION here.
         //
         // NOTE (task-10d): this harness's hand-rolled `resolveGraph` task resolves exactly ONE
@@ -528,7 +528,7 @@ class ComposeTvosFunctionalTest {
 
         val resolved = result.resolvedLines()
         assertTrue(
-            resolved.any { it.contains("dev.sajidali.compose.ui:ui-tvosarm64:$COMPOSE_VERSION") },
+            resolved.any { it.contains("ch.netplus.tv.compose.ui:ui-tvosarm64:$COMPOSE_VERSION") },
             "the winning version must still resolve through the fork platform module; got:\n${resolved.joinToString("\n")}"
         )
         assertFalse(
@@ -572,7 +572,7 @@ class ComposeTvosFunctionalTest {
         // Task 10b follow-up (Fix 1, review of task-10b-report.md §5): this is the brief's
         // original, previously-unachievable acceptance criterion, now restored -- resolution
         // must land on the OFFICIAL runtime-tvosarm64 platform module (reached via the
-        // umbrella's own available-at edge), with NO dev.sajidali runtime node anywhere in the
+        // umbrella's own available-at edge), with NO ch.netplus.tv runtime node anywhere in the
         // graph. Before Fix 1, ComposeTvosRedirectPlugin's project-level
         // dependencySubstitution.all unconditionally hijacked that exact edge back to the fork
         // even though the injection-rule fix alone had already made the umbrella resolve
@@ -590,8 +590,8 @@ class ComposeTvosFunctionalTest {
         )
         (resolved + artifacts).forEach { line ->
             assertFalse(
-                line.contains("dev.sajidali.compose.runtime"),
-                "no dev.sajidali runtime node may appear once the official artifact already " +
+                line.contains("ch.netplus.tv.compose.runtime"),
+                "no ch.netplus.tv runtime node may appear once the official artifact already " +
                     "supports this target: $line"
             )
         }
@@ -635,7 +635,7 @@ class ComposeTvosFunctionalTest {
         // stays official (official runtime already ships tvos_arm64) -- the brief's mixed-case
         // acceptance criterion, now restored by Fix 1.
         assertTrue(
-            resolved.any { it.contains("dev.sajidali.compose.ui:ui-tvosarm64:$COMPOSE_VERSION") },
+            resolved.any { it.contains("ch.netplus.tv.compose.ui:ui-tvosarm64:$COMPOSE_VERSION") },
             "ui must still resolve through the fork platform module; got:\n${resolved.joinToString("\n")}"
         )
         assertTrue(
@@ -643,8 +643,8 @@ class ComposeTvosFunctionalTest {
             "runtime must resolve through the OFFICIAL platform module; got:\n${resolved.joinToString("\n")}"
         )
         assertFalse(
-            resolved.any { it.contains("dev.sajidali.compose.runtime") },
-            "no dev.sajidali runtime node may appear in this mixed graph; got:\n${resolved.joinToString("\n")}"
+            resolved.any { it.contains("ch.netplus.tv.compose.runtime") },
+            "no ch.netplus.tv runtime node may appear in this mixed graph; got:\n${resolved.joinToString("\n")}"
         )
         assertFalse(
             result.output.contains("[ComposeTvos] WARNING"),
@@ -672,7 +672,7 @@ class ComposeTvosFunctionalTest {
                 "the OFFICIAL coordinate, unsubstituted; got:\n${resolved.joinToString("\n")}"
         )
         assertFalse(
-            resolved.any { it.contains("dev.sajidali.compose.runtime") },
+            resolved.any { it.contains("ch.netplus.tv.compose.runtime") },
             "the fork coordinate must never appear once the official artifact already covers " +
                 "this target; got:\n${resolved.joinToString("\n")}"
         )
@@ -692,7 +692,7 @@ class ComposeTvosFunctionalTest {
         // the genuine "would have injected but found nothing" shape from task-10d-report.md's
         // residual-19 analysis (e.g. the demo's real lifecycle-common/lifecycle-viewmodel/
         // savedstate-compose modules, which the OFFICIAL artifact already ships tvOS variants
-        // for but dev.sajidali never republishes at all).
+        // for but ch.netplus.tv never republishes at all).
         //
         // Before the Task 10e fix, TvosVariantInjectionRule's execute() only ran its
         // official-first pre-check AFTER confirming the fork had something to inject, so this
@@ -720,8 +720,8 @@ class ComposeTvosFunctionalTest {
         )
         (resolved + artifacts).forEach { line ->
             assertFalse(
-                line.contains("dev.sajidali.compose.runtime"),
-                "no dev.sajidali runtime node may appear -- the fork published nothing here: $line"
+                line.contains("ch.netplus.tv.compose.runtime"),
+                "no ch.netplus.tv runtime node may appear -- the fork published nothing here: $line"
             )
         }
         // Rule-side evidence (Task 10e item 1): the empty-fork-discovery branch recorded a
@@ -764,13 +764,13 @@ class ComposeTvosFunctionalTest {
                 "advertisement's target is confirmed dangling; got: $umbrella"
         )
         assertTrue(
-            resolved.any { it.contains("dev.sajidali.compose.runtime:runtime-tvosarm64:$DANGLING_VERSION") },
+            resolved.any { it.contains("ch.netplus.tv.compose.runtime:runtime-tvosarm64:$DANGLING_VERSION") },
             "graph must resolve through the fork platform module once the official target is " +
                 "confirmed dangling; got:\n${resolved.joinToString("\n")}"
         )
         assertTrue(
             artifacts.any {
-                it.contains("dev.sajidali.compose.runtime:runtime-tvosarm64:$DANGLING_VERSION") &&
+                it.contains("ch.netplus.tv.compose.runtime:runtime-tvosarm64:$DANGLING_VERSION") &&
                     it.contains("runtime-tvosarm64-$DANGLING_VERSION.klib")
             },
             "artifacts must come from the fork platform module; got:\n${artifacts.joinToString("\n")}"
@@ -800,7 +800,7 @@ class ComposeTvosFunctionalTest {
 
         val resolved = result.resolvedLines()
         assertTrue(
-            resolved.any { it.contains("dev.sajidali.compose.runtime:runtime-tvosarm64:$DANGLING_VERSION") },
+            resolved.any { it.contains("ch.netplus.tv.compose.runtime:runtime-tvosarm64:$DANGLING_VERSION") },
             "a direct dependency on a tvOS-suffixed coordinate whose official target is " +
                 "confirmed dangling must be substituted to the fork; got:\n${resolved.joinToString("\n")}"
         )
@@ -819,7 +819,7 @@ class ComposeTvosFunctionalTest {
         // replacement variant for that same native target. DANGLING_NO_FORK_VERSION publishes
         // an official umbrella whose tvosArm64 available-at redirect is dangling (mirroring
         // DANGLING_VERSION above), but -- unlike DANGLING_VERSION -- deliberately publishes NO
-        // dev.sajidali twin at all, so fork discovery for this coordinate is genuinely empty.
+        // ch.netplus.tv twin at all, so fork discovery for this coordinate is genuinely empty.
         //
         // Confirmed red (temporary diagnostic edit to this harness's resolveGraph task, walking
         // UnresolvedDependencyResult.failure's full cause chain, reverted before the final
@@ -842,7 +842,7 @@ class ComposeTvosFunctionalTest {
             .buildAndFail()
 
         assertTrue(
-            result.output.contains("UNRESOLVED: dev.sajidali.compose.runtime:runtime-tvosarm64:$DANGLING_NO_FORK_VERSION"),
+            result.output.contains("UNRESOLVED: ch.netplus.tv.compose.runtime:runtime-tvosarm64:$DANGLING_NO_FORK_VERSION"),
             "an unreplaced dangling variant must stay selectable so its available-at edge is " +
                 "still substituted and fails on a plain missing-fork-module 404, not an " +
                 "unhelpful variant-selection failure one level higher up on the whole umbrella; " +
@@ -858,7 +858,7 @@ class ComposeTvosFunctionalTest {
             result.output.contains("[ComposeTvos] WARNING") &&
                 result.output.contains(
                     "org.jetbrains.compose.runtime:runtime:$DANGLING_NO_FORK_VERSION -> " +
-                        "dev.sajidali.compose.runtime:runtime:$DANGLING_NO_FORK_VERSION"
+                        "ch.netplus.tv.compose.runtime:runtime:$DANGLING_NO_FORK_VERSION"
                 ),
             "diagnostics must still record this as a genuine empty-discovery WARN, exactly as " +
                 "before this fix; got:\n${result.output}"
@@ -916,7 +916,7 @@ class ComposeTvosFunctionalTest {
             }
 
             plugins {
-                id("dev.sajidali.compose-tvos") version "$pluginVersion"
+                id("ch.netplus.tv.compose-tvos") version "$pluginVersion"
             }
 
             composeTvos {
@@ -1053,7 +1053,7 @@ class ComposeTvosFunctionalTest {
         /**
          * Task 10e: a version at which the OFFICIAL umbrella already ships a genuine tvosArm64
          * variant, like [RUNTIME_VERSION] -- but, unlike [RUNTIME_VERSION], the fork publishes
-         * NOTHING at all here (no `dev.sajidali.compose.runtime:runtime` counterpart is
+         * NOTHING at all here (no `ch.netplus.tv.compose.runtime:runtime` counterpart is
          * published at this version below), reproducing the real "genuine fork gap, but the
          * official artifact already covers it" shape from task-10d-report.md's residual-19
          * analysis -- distinct from [RUNTIME_VERSION]'s "fork ALSO publishes it" shape, which
@@ -1082,7 +1082,7 @@ class ComposeTvosFunctionalTest {
         /**
          * Finding 2 (review of task-20-report.md): like [DANGLING_VERSION] -- the official
          * umbrella's tvosArm64 `available-at` redirect is dangling -- but, unlike
-         * [DANGLING_VERSION], deliberately publishes NO `dev.sajidali.compose.runtime:runtime`
+         * [DANGLING_VERSION], deliberately publishes NO `ch.netplus.tv.compose.runtime:runtime`
          * twin at all, mirroring [RUNTIME_NO_FORK_VERSION]'s "fork publishes nothing" shape for
          * the dangling case instead of the genuinely-supported one. Pins that a dangling target
          * with no fork replacement is never poisoned into an unhelpful ambiguity-shaped failure.
@@ -1090,7 +1090,7 @@ class ComposeTvosFunctionalTest {
         private const val DANGLING_NO_FORK_VERSION = "2.11.0-beta02-dangling-no-fork-test"
 
         /**
-         * Task 10d (Phase 4 closeout): an OLD, upstream-only (no dev.sajidali fork counterpart)
+         * Task 10d (Phase 4 closeout): an OLD, upstream-only (no ch.netplus.tv fork counterpart)
          * version of `org.jetbrains.compose.ui:ui`, numerically lower than [COMPOSE_VERSION] so
          * Gradle's own conflict resolution reliably picks [COMPOSE_VERSION] as the winner when
          * both are requested in the same graph -- the "conflict-resolution loser" shape gate (e)
@@ -1131,7 +1131,7 @@ class ComposeTvosFunctionalTest {
                 )
                 // Fork umbrella + platform modules discovered by the plugin.
                 publishUmbrellaWithPlatforms(
-                    "dev.sajidali.compose.ui", "ui", COMPOSE_VERSION,
+                    "ch.netplus.tv.compose.ui", "ui", COMPOSE_VERSION,
                     listOf(FixtureNativeTarget.TVOS_ARM64, FixtureNativeTarget.TVOS_SIMULATOR_ARM64)
                 )
                 // Umbrella at the unmapped version for the version-mapping scenarios; the
@@ -1146,7 +1146,7 @@ class ComposeTvosFunctionalTest {
                     listOf(FixtureNativeTarget.IOS_ARM64)
                 )
                 publishUmbrellaWithPlatforms(
-                    "dev.sajidali.example.tv", "widgets", COMPOSE_VERSION,
+                    "ch.netplus.tv.example.tv", "widgets", COMPOSE_VERSION,
                     listOf(FixtureNativeTarget.TVOS_ARM64, FixtureNativeTarget.TVOS_SIMULATOR_ARM64)
                 )
                 // D14 redirect-coverage expansion: org.jetbrains.androidx.lifecycle is now a
@@ -1157,10 +1157,10 @@ class ComposeTvosFunctionalTest {
                 )
                 // Fork umbrella + platform modules discovered by the plugin.
                 publishUmbrellaWithPlatforms(
-                    "dev.sajidali.androidx.lifecycle", "lifecycle-runtime", COMPOSE_VERSION,
+                    "ch.netplus.tv.androidx.lifecycle", "lifecycle-runtime", COMPOSE_VERSION,
                     listOf(FixtureNativeTarget.TVOS_ARM64, FixtureNativeTarget.TVOS_SIMULATOR_ARM64)
                 )
-                // Default explicit-target group redirect: androidx.tv -> dev.sajidali.androidx.tv,
+                // Default explicit-target group redirect: androidx.tv -> ch.netplus.tv.androidx.tv,
                 // covered by ComposeModules.EXPLICIT_GROUP_TARGETS (not ALL + mapGroupId, since
                 // androidx.tv has no org.jetbrains substring). Upstream umbrella: iOS only.
                 publishUmbrellaWithPlatforms(
@@ -1169,10 +1169,10 @@ class ComposeTvosFunctionalTest {
                 )
                 // Fork umbrella + platform modules discovered by the plugin.
                 publishUmbrellaWithPlatforms(
-                    "dev.sajidali.androidx.tv", "tv-material", COMPOSE_VERSION,
+                    "ch.netplus.tv.androidx.tv", "tv-material", COMPOSE_VERSION,
                     listOf(FixtureNativeTarget.TVOS_ARM64, FixtureNativeTarget.TVOS_SIMULATOR_ARM64)
                 )
-                // Default explicit-target group redirect: io.insert-koin -> dev.sajidali.koin,
+                // Default explicit-target group redirect: io.insert-koin -> ch.netplus.tv.koin,
                 // covered by ComposeModules.EXPLICIT_GROUP_TARGETS (not ALL + mapGroupId, since
                 // io.insert-koin has no org.jetbrains substring). Upstream umbrella: iOS only.
                 publishUmbrellaWithPlatforms(
@@ -1181,7 +1181,7 @@ class ComposeTvosFunctionalTest {
                 )
                 // Fork umbrella + platform modules discovered by the plugin.
                 publishUmbrellaWithPlatforms(
-                    "dev.sajidali.koin", "koin-core", COMPOSE_VERSION,
+                    "ch.netplus.tv.koin", "koin-core", COMPOSE_VERSION,
                     listOf(FixtureNativeTarget.TVOS_ARM64, FixtureNativeTarget.TVOS_SIMULATOR_ARM64)
                 )
                 // Cold-offline scenario: upstream-only (iOS-only), deliberately no fork
@@ -1209,11 +1209,11 @@ class ComposeTvosFunctionalTest {
                 // Fork umbrella + platform module ALSO published at the same target -- the
                 // exact collision TvosVariantInjectionRule must now skip rather than inject.
                 publishUmbrellaWithPlatforms(
-                    "dev.sajidali.compose.runtime", "runtime", RUNTIME_VERSION,
+                    "ch.netplus.tv.compose.runtime", "runtime", RUNTIME_VERSION,
                     listOf(FixtureNativeTarget.TVOS_ARM64)
                 )
                 // Task 10e: official umbrella that ALSO already ships a real tvosArm64 variant
-                // -- but, deliberately, NO "dev.sajidali.compose.runtime:runtime" counterpart is
+                // -- but, deliberately, NO "ch.netplus.tv.compose.runtime:runtime" counterpart is
                 // published at RUNTIME_NO_FORK_VERSION at all (contrast with RUNTIME_VERSION
                 // just above, which publishes both). Reproduces the empty-fork-discovery,
                 // official-already-covers-it shape.
@@ -1234,7 +1234,7 @@ class ComposeTvosFunctionalTest {
                 // version -- this is what resolution must fall through to once the official
                 // advertisement above is confirmed dangling.
                 publishUmbrellaWithPlatforms(
-                    "dev.sajidali.compose.runtime", "runtime", DANGLING_VERSION,
+                    "ch.netplus.tv.compose.runtime", "runtime", DANGLING_VERSION,
                     listOf(FixtureNativeTarget.TVOS_ARM64)
                 )
                 // Finding 2 (review of task-20-report.md): dangling official advertisement,
@@ -1255,7 +1255,7 @@ class ComposeTvosFunctionalTest {
  * Most of these assert at RESOLUTION level rather than successful plugin application: the
  * consumer project's build script requests `id("org.jetbrains.compose") version "<distinctive
  * version>"` and the build is asserted to `buildAndFail()` with the FAILURE MESSAGE naming
- * the expected `dev.sajidali.compose:compose-gradle-plugin:<version>` coordinate -- proof
+ * the expected `ch.netplus.tv.compose:compose-gradle-plugin:<version>` coordinate -- proof
  * that `useModule` fired with exactly the right substituted coordinate and version, entirely
  * without needing a real, compiled `Plugin<Project>` class published at that coordinate (see
  * task-9b-report.md for why building a fake jar with a real compiled plugin class was
@@ -1281,7 +1281,7 @@ class ComposePluginInterceptionFunctionalTest {
             .buildAndFail()
 
         assertTrue(
-            result.output.contains("dev.sajidali.compose:compose-gradle-plugin:9.9.9"),
+            result.output.contains("ch.netplus.tv.compose:compose-gradle-plugin:9.9.9"),
             "default interception must substitute org.jetbrains.compose to the fork coordinate " +
                 "at the requested version; got:\n${result.output}"
         )
@@ -1307,7 +1307,7 @@ class ComposePluginInterceptionFunctionalTest {
             .buildAndFail()
 
         assertFalse(
-            result.output.contains("dev.sajidali.compose"),
+            result.output.contains("ch.netplus.tv.compose"),
             "opt-out must never mention the fork coordinate; the failure must be against " +
                 "normal (portal/Central) org.jetbrains.compose resolution instead; got:\n${result.output}"
         )
@@ -1333,7 +1333,7 @@ class ComposePluginInterceptionFunctionalTest {
             .buildAndFail()
 
         assertTrue(
-            result.output.contains("dev.sajidali.compose:compose-gradle-plugin:8.8.8"),
+            result.output.contains("ch.netplus.tv.compose:compose-gradle-plugin:8.8.8"),
             "extension override must win over the requested plugin version (9.9.9); got:\n${result.output}"
         )
     }
@@ -1357,7 +1357,7 @@ class ComposePluginInterceptionFunctionalTest {
                 .buildAndFail()
 
             assertTrue(
-                result.output.contains("dev.sajidali.compose:compose-gradle-plugin:7.7.7"),
+                result.output.contains("ch.netplus.tv.compose:compose-gradle-plugin:7.7.7"),
                 "manifest gradlePlugin field must win over the requested version (9.9.9) when " +
                     "no extension override is set; got:\n${result.output}"
             )
@@ -1380,7 +1380,7 @@ class ComposePluginInterceptionFunctionalTest {
         val fakeVersion = "9.9.9-fake"
         writeFakeGradlePluginArtifact(
             repoDir = fakeRepoDir,
-            group = "dev.sajidali.compose",
+            group = "ch.netplus.tv.compose",
             artifact = "compose-gradle-plugin",
             version = fakeVersion,
             markerPluginId = "org.jetbrains.compose",
@@ -1399,7 +1399,7 @@ class ComposePluginInterceptionFunctionalTest {
             .buildAndFail()
 
         assertFalse(
-            result.output.contains("Could not find dev.sajidali.compose:compose-gradle-plugin"),
+            result.output.contains("Could not find ch.netplus.tv.compose:compose-gradle-plugin"),
             "a REAL artifact published at the substituted coordinate must resolve -- the " +
                 "failure must move past artifact/module resolution; got:\n${result.output}"
         )
@@ -1431,7 +1431,7 @@ class ComposePluginInterceptionFunctionalTest {
             }
 
             plugins {
-                id("dev.sajidali.compose-tvos") version "$pluginVersion"
+                id("ch.netplus.tv.compose-tvos") version "$pluginVersion"
             }
 
             composeTvos {
@@ -1506,7 +1506,7 @@ class ComposePluginInterceptionFunctionalTest {
  * initially-empty handler non-empty and silently disabling the portal fallback for every
  * OTHER, unrelated plugin the consumer's build later requests.
  *
- * Reproducing the exact README scenario (a bare `plugins { id("dev.sajidali.compose-tvos")
+ * Reproducing the exact README scenario (a bare `plugins { id("ch.netplus.tv.compose-tvos")
  * version "x.x.x" }` with NO `pluginManagement.repositories` block at all) is not directly
  * possible in this harness: our own plugin-under-test is only published to the local
  * `functionalTestRepo` (never the real Gradle Plugin Portal), and `GradleRunner.
@@ -1581,7 +1581,7 @@ class PluginPortalFallbackFunctionalTest {
         // top-level `repositories {}` block, entirely unrelated to the consuming settings
         // script's `pluginManagement.repositories`.
         val resourcesDir = File(dir, "src/main/resources").apply { mkdirs() }
-        val pluginJar = File(pluginRepo, "dev/sajidali/compose-tvos/$pluginVersion/compose-tvos-$pluginVersion.jar")
+        val pluginJar = File(pluginRepo, "ch/netplus/tv/compose-tvos/$pluginVersion/compose-tvos-$pluginVersion.jar")
         java.util.zip.ZipFile(pluginJar).use { zip ->
             zip.entries().asSequence()
                 .filterNot { it.isDirectory || it.name.startsWith("META-INF/gradle-plugins/") }
@@ -1610,8 +1610,8 @@ class PluginPortalFallbackFunctionalTest {
             gradlePlugin {
                 plugins {
                     create("composeTvosSettings") {
-                        id = "dev.sajidali.compose-tvos"
-                        implementationClass = "dev.sajidali.compose.tvos.ComposeTvosRedirectSettingsPlugin"
+                        id = "ch.netplus.tv.compose-tvos"
+                        implementationClass = "ch.netplus.tv.compose.tvos.ComposeTvosRedirectSettingsPlugin"
                     }
                 }
             }
@@ -1630,7 +1630,7 @@ class PluginPortalFallbackFunctionalTest {
             }
 
             plugins {
-                id("dev.sajidali.compose-tvos")
+                id("ch.netplus.tv.compose-tvos")
             }
 
             composeTvos {
@@ -1656,7 +1656,7 @@ class PluginPortalFallbackFunctionalTest {
     }
 
     companion object {
-        private const val UNRESOLVABLE_PLUGIN_ID = "dev.sajidali.compose.tvos.test.portal.fallback.nonexistent"
+        private const val UNRESOLVABLE_PLUGIN_ID = "ch.netplus.tv.compose.tvos.test.portal.fallback.nonexistent"
         private const val KOTLIN_VERSION = "2.0.21"
         private const val KOTLINX_SERIALIZATION_VERSION = "1.7.3"
 

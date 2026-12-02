@@ -1,4 +1,4 @@
-package dev.sajidali.compose.tvos
+package ch.netplus.tv.compose.tvos
 
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -15,7 +15,7 @@ import java.io.File
  * ```kotlin
  * // settings.gradle.kts
  * plugins {
- *     id("dev.sajidali.compose-tvos") version "x.x.x"
+ *     id("ch.netplus.tv.compose-tvos") version "x.x.x"
  * }
  * ```
  */
@@ -224,7 +224,7 @@ class ComposeTvosRedirectPlugin : Plugin<Project> {
      * official `available-at` edge to e.g. `runtime-tvosarm64`, but THIS mechanism (a separate,
      * project-level `dependencySubstitution.all`, with no visibility into which tvOS-suffixed
      * artifacts are genuinely official vs. fork-only) unconditionally hijacks that exact edge
-     * back to `dev.sajidali` anyway, silently serving the fork instead of the artifact Gradle
+     * back to `ch.netplus.tv` anyway, silently serving the fork instead of the artifact Gradle
      * had already correctly resolved.
      *
      * HOT-PATH note: `dependencySubstitution.all` fires per dependency edge per configuration.

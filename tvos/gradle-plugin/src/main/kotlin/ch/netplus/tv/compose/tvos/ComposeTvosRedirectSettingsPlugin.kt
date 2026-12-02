@@ -1,4 +1,4 @@
-package dev.sajidali.compose.tvos
+package ch.netplus.tv.compose.tvos
 
 import org.gradle.api.Plugin
 import org.gradle.api.artifacts.repositories.MavenArtifactRepository
@@ -16,7 +16,7 @@ import java.io.File
  * Usage in settings.gradle.kts:
  * ```kotlin
  * plugins {
- *     id("dev.sajidali.compose-tvos") version "x.x.x"
+ *     id("ch.netplus.tv.compose-tvos") version "x.x.x"
  * }
  *
  * composeTvos {
@@ -88,7 +88,7 @@ class ComposeTvosRedirectSettingsPlugin : Plugin<Settings> {
         // untouched and still resolves ordinary, non-intercepted plugin markers exactly as
         // before), so Gradle tries the consumer's own repositories first and only falls
         // through to these for coordinates the consumer's repositories don't have -- e.g. our
-        // substituted dev.sajidali.compose:compose-gradle-plugin. Repositories are NOT
+        // substituted ch.netplus.tv.compose:compose-gradle-plugin. Repositories are NOT
         // deduplicated by URL, so a consumer who already declares mavenCentral()/mavenLocal()
         // themselves gets a harmless, redundant second entry rather than a merge.
         //
@@ -96,7 +96,7 @@ class ComposeTvosRedirectSettingsPlugin : Plugin<Settings> {
         // to gradlePluginPortal() only when `pluginManagement.repositories` is still EMPTY at
         // the point a plugin needs resolving (verified against Gradle 9.5's
         // DefaultPluginArtifactRepositories). A consumer following the README -- a bare
-        // `plugins { id("dev.sajidali.compose-tvos") version "x.x.x" }`, with no
+        // `plugins { id("ch.netplus.tv.compose-tvos") version "x.x.x" }`, with no
         // `pluginManagement.repositories` block of their own -- has an EMPTY handler right up
         // until this line runs. Appending mavenCentral()/mavenLocal() unconditionally would
         // make that handler non-empty, silently disabling Gradle's implicit portal fallback
@@ -295,7 +295,7 @@ class ComposeTvosRedirectSettingsPlugin : Plugin<Settings> {
         private const val COMPOSE_GRADLE_PLUGIN_ID = "org.jetbrains.compose"
 
         /** `group:artifact` of the tvOS-patched fork the id above is substituted to. */
-        private const val COMPOSE_GRADLE_PLUGIN_COORDINATE = "dev.sajidali.compose:compose-gradle-plugin"
+        private const val COMPOSE_GRADLE_PLUGIN_COORDINATE = "ch.netplus.tv.compose:compose-gradle-plugin"
     }
 }
 

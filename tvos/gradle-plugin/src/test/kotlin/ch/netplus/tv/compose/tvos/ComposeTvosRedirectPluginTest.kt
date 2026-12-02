@@ -1,4 +1,4 @@
-package dev.sajidali.compose.tvos
+package ch.netplus.tv.compose.tvos
 
 import com.sun.net.httpserver.HttpServer
 import org.gradle.api.logging.Logging
@@ -409,14 +409,14 @@ class TvosVariantDiscoveryDiskCacheTest {
     fun `corrupt disk cache is ignored and variants are refetched from the repository`(@TempDir tempDir: File) {
         TvosVariantDiscovery.clearCache()
 
-        val groupId = "dev.sajidali.compose.cachetest"
+        val groupId = "ch.netplus.tv.compose.cachetest"
         val artifactId = "cachetest"
         val version = "1.0.0-disk-cache-test"
 
         val repoDir = File(tempDir, "repo")
         val moduleFile = File(
             repoDir,
-            "dev/sajidali/compose/cachetest/cachetest/$version/cachetest-$version.module"
+            "ch/netplus/tv/compose/cachetest/cachetest/$version/cachetest-$version.module"
         )
         moduleFile.parentFile.mkdirs()
         moduleFile.writeText(moduleJson)
@@ -457,7 +457,7 @@ class TvosVariantDiscoveryDiskCacheTest {
     fun `disk cache round-trip preserves the full multi-key attributes map`(@TempDir tempDir: File) {
         TvosVariantDiscovery.clearCache()
 
-        val groupId = "dev.sajidali.compose.attrscachetest"
+        val groupId = "ch.netplus.tv.compose.attrscachetest"
         val artifactId = "attrscachetest"
         val version = "1.0.0-attrs-cache-test"
 
@@ -482,7 +482,7 @@ class TvosVariantDiscoveryDiskCacheTest {
         val repoDir = File(tempDir, "repo")
         val moduleFile = File(
             repoDir,
-            "dev/sajidali/compose/attrscachetest/attrscachetest/$version/attrscachetest-$version.module"
+            "ch/netplus/tv/compose/attrscachetest/attrscachetest/$version/attrscachetest-$version.module"
         )
         moduleFile.parentFile.mkdirs()
         moduleFile.writeText(moduleJsonWithAttrs)
@@ -535,14 +535,14 @@ class TvosVariantDiscoveryDiskCacheTest {
     fun `a successful fetch that finds zero tvOS variants is cached and not re-fetched`(@TempDir tempDir: File) {
         TvosVariantDiscovery.clearCache()
 
-        val groupId = "dev.sajidali.compose.emptyfetchtest"
+        val groupId = "ch.netplus.tv.compose.emptyfetchtest"
         val artifactId = "emptyfetchtest"
         val version = "1.0.0-empty-fetch-test"
 
         val repoDir = File(tempDir, "repo")
         val moduleFile = File(
             repoDir,
-            "dev/sajidali/compose/emptyfetchtest/emptyfetchtest/$version/emptyfetchtest-$version.module"
+            "ch/netplus/tv/compose/emptyfetchtest/emptyfetchtest/$version/emptyfetchtest-$version.module"
         )
         moduleFile.parentFile.mkdirs()
         // Well-formed module metadata with NO tvOS variants at all (e.g. an android-only
@@ -591,7 +591,7 @@ class TvosVariantDiscoveryDiskCacheTest {
     fun `an existing empty-list disk cache file is served as a valid hit, not a miss`(@TempDir tempDir: File) {
         TvosVariantDiscovery.clearCache()
 
-        val groupId = "dev.sajidali.compose.emptycachetest"
+        val groupId = "ch.netplus.tv.compose.emptycachetest"
         val artifactId = "emptycachetest"
         val version = "1.0.0-empty-cache-hit-test"
 
@@ -630,7 +630,7 @@ class TvosVariantDiscoveryDiskCacheTest {
     fun `a fetch failure across all repositories is not cached and remains retryable`(@TempDir tempDir: File) {
         TvosVariantDiscovery.clearCache()
 
-        val groupId = "dev.sajidali.compose.failtest"
+        val groupId = "ch.netplus.tv.compose.failtest"
         val artifactId = "failtest"
         val version = "1.0.0-fetch-failure-test"
         val missingRepoDir = File(tempDir, "missing-repo") // never created -> the .module file is missing -> failure
@@ -655,7 +655,7 @@ class TvosVariantDiscoveryDiskCacheTest {
         TvosVariantDiscovery.clearCache()
         val moduleFile = File(
             missingRepoDir,
-            "dev/sajidali/compose/failtest/failtest/$version/failtest-$version.module"
+            "ch/netplus/tv/compose/failtest/failtest/$version/failtest-$version.module"
         )
         moduleFile.parentFile.mkdirs()
         moduleFile.writeText(
@@ -695,7 +695,7 @@ class TvosVariantDiscoveryExistenceProbeTest {
     fun `targetModuleExists returns true when the module is found on a repository`(@TempDir tempDir: File) {
         TvosVariantDiscovery.clearCache()
 
-        val groupId = "dev.sajidali.compose.existstest"
+        val groupId = "ch.netplus.tv.compose.existstest"
         val artifactId = "existstest-tvosarm64"
         val version = "1.0.0-exists-test"
 
@@ -719,7 +719,7 @@ class TvosVariantDiscoveryExistenceProbeTest {
     fun `targetModuleExists returns false and caches confirmed absence when every repository 404s`(@TempDir tempDir: File) {
         TvosVariantDiscovery.clearCache()
 
-        val groupId = "dev.sajidali.compose.absenttest"
+        val groupId = "ch.netplus.tv.compose.absenttest"
         val artifactId = "absenttest-tvosarm64"
         val version = "1.0.0-absent-test"
         val cacheDir = File(tempDir, "cache")
@@ -777,7 +777,7 @@ class TvosVariantDiscoveryExistenceProbeTest {
     ) {
         TvosVariantDiscovery.clearCache()
 
-        val groupId = "dev.sajidali.compose.unknowntest"
+        val groupId = "ch.netplus.tv.compose.unknowntest"
         val artifactId = "unknowntest-tvosarm64"
         val version = "1.0.0-unknown-test"
         val cacheDir = File(tempDir, "cache")
@@ -818,7 +818,7 @@ class TvosVariantDiscoveryExistenceProbeTest {
         try {
             val repositoryUrls = listOf("http://127.0.0.1:${server.address.port}")
             val verdict = TvosVariantDiscovery.probeTargetModuleExistence(
-                repositoryUrls, "dev.sajidali.compose.tristate", "tristate-tvosarm64", "1.0.0-absent", cacheDir
+                repositoryUrls, "ch.netplus.tv.compose.tristate", "tristate-tvosarm64", "1.0.0-absent", cacheDir
             )
             assertEquals(TvosVariantDiscovery.ModuleExistence.Absent, verdict)
             assertEquals(1, existenceCacheFiles(cacheDir).size, "a confirmed absence must be cached to disk")
@@ -842,7 +842,7 @@ class TvosVariantDiscoveryExistenceProbeTest {
                 "http://127.0.0.1:${flaky.address.port}"
             )
             val verdict = TvosVariantDiscovery.probeTargetModuleExistence(
-                repositoryUrls, "dev.sajidali.compose.tristate", "tristate-tvosarm64", "1.0.0-unknown", cacheDir
+                repositoryUrls, "ch.netplus.tv.compose.tristate", "tristate-tvosarm64", "1.0.0-unknown", cacheDir
             )
             assertEquals(TvosVariantDiscovery.ModuleExistence.Unknown, verdict)
             assertEquals(emptyList(), existenceCacheFiles(cacheDir), "an inconclusive verdict must never be cached")
@@ -850,7 +850,7 @@ class TvosVariantDiscoveryExistenceProbeTest {
             // The lenient boolean view still reads Unknown as "exists" (verifyOfficialSupport's contract).
             assertTrue(
                 TvosVariantDiscovery.targetModuleExists(
-                    repositoryUrls, "dev.sajidali.compose.tristate", "tristate-tvosarm64", "1.0.0-unknown", cacheDir
+                    repositoryUrls, "ch.netplus.tv.compose.tristate", "tristate-tvosarm64", "1.0.0-unknown", cacheDir
                 )
             )
         } finally {
@@ -868,7 +868,7 @@ class TvosVariantDiscoveryExistenceProbeTest {
         try {
             val repositoryUrls = listOf("http://127.0.0.1:${server.address.port}")
             val verdict = TvosVariantDiscovery.probeTargetModuleExistence(
-                repositoryUrls, "dev.sajidali.compose.tristate", "tristate-tvosarm64", "1.0.0-exists", cacheDir
+                repositoryUrls, "ch.netplus.tv.compose.tristate", "tristate-tvosarm64", "1.0.0-exists", cacheDir
             )
             assertEquals(TvosVariantDiscovery.ModuleExistence.Exists, verdict)
             assertEquals(1, existenceCacheFiles(cacheDir).size, "a confirmed existence must be cached to disk")
@@ -888,7 +888,7 @@ class TvosVariantDiscoveryExistenceProbeTest {
         try {
             val verdict = TvosVariantDiscovery.probeTargetModuleExistence(
                 listOf("http://127.0.0.1:${server.address.port}"),
-                "dev.sajidali.compose.tristate", "tristate-tvosarm64", "1.0.0-offline", cacheDir,
+                "ch.netplus.tv.compose.tristate", "tristate-tvosarm64", "1.0.0-offline", cacheDir,
                 offline = true
             )
             assertEquals(TvosVariantDiscovery.ModuleExistence.Unknown, verdict)
@@ -907,7 +907,7 @@ class TvosVariantDiscoveryExistenceProbeTest {
         val cacheDir = File(tempDir, "cache")
 
         val verdict = TvosVariantDiscovery.probeTargetModuleExistence(
-            emptyList(), "dev.sajidali.compose.tristate", "tristate-tvosarm64", "1.0.0-norepos", cacheDir
+            emptyList(), "ch.netplus.tv.compose.tristate", "tristate-tvosarm64", "1.0.0-norepos", cacheDir
         )
         assertEquals(
             TvosVariantDiscovery.ModuleExistence.Unknown,
@@ -921,7 +921,7 @@ class TvosVariantDiscoveryExistenceProbeTest {
     fun `existence verdicts are partitioned by repository-list fingerprint on disk and in memory`(@TempDir tempDir: File) {
         TvosVariantDiscovery.clearCache()
         val cacheDir = File(tempDir, "cache")
-        val groupId = "dev.sajidali.compose.tristate"
+        val groupId = "ch.netplus.tv.compose.tristate"
         val artifactId = "tristate-tvosarm64"
         val version = "1.0.0-fingerprint"
 
@@ -1018,7 +1018,7 @@ class TvosVariantDiscoveryOfflineTest {
         try {
             val variants = TvosVariantDiscovery.discoverVariants(
                 repositoryUrls = listOf("http://127.0.0.1:${server.address.port}"),
-                groupId = "dev.sajidali.compose.offlinetest",
+                groupId = "ch.netplus.tv.compose.offlinetest",
                 artifactId = "offlinetest",
                 version = "1.0.0-offline-nocache-test",
                 cacheDir = File(tempDir, "cache"),
@@ -1042,7 +1042,7 @@ class TvosVariantDiscoveryOfflineTest {
         try {
             val variants = TvosVariantDiscovery.discoverVariants(
                 repositoryUrls = listOf("http://127.0.0.1:${server.address.port}"),
-                groupId = "dev.sajidali.compose.offlinetest",
+                groupId = "ch.netplus.tv.compose.offlinetest",
                 artifactId = "offlinetest",
                 version = "1.0.0-SNAPSHOT",
                 cacheDir = File(tempDir, "cache"),
@@ -1060,7 +1060,7 @@ class TvosVariantDiscoveryOfflineTest {
     fun `offline discovery serves a valid disk cache without contacting the repository`(@TempDir tempDir: File) {
         TvosVariantDiscovery.clearCache()
 
-        val groupId = "dev.sajidali.compose.offlinedisktest"
+        val groupId = "ch.netplus.tv.compose.offlinedisktest"
         val artifactId = "offlinedisktest"
         val version = "1.0.0-offline-disk-cache-test"
         val cacheDir = File(tempDir, "cache")
@@ -1136,25 +1136,25 @@ class TvosArtifactMappingTest {
     fun `isComposeGroup returns false for non-Compose groups`() {
         assertFalse(TvosArtifactMapping.isComposeGroup("org.jetbrains.kotlin"))
         assertFalse(TvosArtifactMapping.isComposeGroup("androidx.compose.ui"))
-        assertFalse(TvosArtifactMapping.isComposeGroup("dev.sajidali.compose.ui"))
+        assertFalse(TvosArtifactMapping.isComposeGroup("ch.netplus.tv.compose.ui"))
     }
 
     @Test
     fun `mapGroupId correctly maps JetBrains to sajidali`() {
-        assertEquals("dev.sajidali.compose.ui", TvosArtifactMapping.mapGroupId("org.jetbrains.compose.ui"))
-        assertEquals("dev.sajidali.compose.foundation", TvosArtifactMapping.mapGroupId("org.jetbrains.compose.foundation"))
-        assertEquals("dev.sajidali.androidx.navigation", TvosArtifactMapping.mapGroupId("org.jetbrains.androidx.navigation"))
+        assertEquals("ch.netplus.tv.compose.ui", TvosArtifactMapping.mapGroupId("org.jetbrains.compose.ui"))
+        assertEquals("ch.netplus.tv.compose.foundation", TvosArtifactMapping.mapGroupId("org.jetbrains.compose.foundation"))
+        assertEquals("ch.netplus.tv.androidx.navigation", TvosArtifactMapping.mapGroupId("org.jetbrains.androidx.navigation"))
     }
 
     @Test
     fun `mapGroupId correctly maps the D14 redirect-coverage groups`() {
-        assertEquals("dev.sajidali.androidx.lifecycle", TvosArtifactMapping.mapGroupId("org.jetbrains.androidx.lifecycle"))
-        assertEquals("dev.sajidali.androidx.savedstate", TvosArtifactMapping.mapGroupId("org.jetbrains.androidx.savedstate"))
-        assertEquals("dev.sajidali.androidx.navigationevent", TvosArtifactMapping.mapGroupId("org.jetbrains.androidx.navigationevent"))
-        assertEquals("dev.sajidali.androidx.navigation3", TvosArtifactMapping.mapGroupId("org.jetbrains.androidx.navigation3"))
-        assertEquals("dev.sajidali.compose.annotation-internal", TvosArtifactMapping.mapGroupId("org.jetbrains.compose.annotation-internal"))
-        assertEquals("dev.sajidali.compose.collection-internal", TvosArtifactMapping.mapGroupId("org.jetbrains.compose.collection-internal"))
-        assertEquals("dev.sajidali.compose.material3.adaptive", TvosArtifactMapping.mapGroupId("org.jetbrains.compose.material3.adaptive"))
+        assertEquals("ch.netplus.tv.androidx.lifecycle", TvosArtifactMapping.mapGroupId("org.jetbrains.androidx.lifecycle"))
+        assertEquals("ch.netplus.tv.androidx.savedstate", TvosArtifactMapping.mapGroupId("org.jetbrains.androidx.savedstate"))
+        assertEquals("ch.netplus.tv.androidx.navigationevent", TvosArtifactMapping.mapGroupId("org.jetbrains.androidx.navigationevent"))
+        assertEquals("ch.netplus.tv.androidx.navigation3", TvosArtifactMapping.mapGroupId("org.jetbrains.androidx.navigation3"))
+        assertEquals("ch.netplus.tv.compose.annotation-internal", TvosArtifactMapping.mapGroupId("org.jetbrains.compose.annotation-internal"))
+        assertEquals("ch.netplus.tv.compose.collection-internal", TvosArtifactMapping.mapGroupId("org.jetbrains.compose.collection-internal"))
+        assertEquals("ch.netplus.tv.compose.material3.adaptive", TvosArtifactMapping.mapGroupId("org.jetbrains.compose.material3.adaptive"))
     }
 }
 
@@ -1186,17 +1186,17 @@ class ComposeModulesTest {
 
     @Test
     fun `EXPLICIT_GROUP_TARGETS maps androidx_tv to the fork's dev_sajidali androidx_tv group`() {
-        assertEquals("dev.sajidali.androidx.tv", ComposeModules.EXPLICIT_GROUP_TARGETS["androidx.tv"])
+        assertEquals("ch.netplus.tv.androidx.tv", ComposeModules.EXPLICIT_GROUP_TARGETS["androidx.tv"])
     }
 
     @Test
     fun `EXPLICIT_GROUP_TARGETS maps io_insert-koin to the fork's dev_sajidali koin group`() {
-        assertEquals("dev.sajidali.koin", ComposeModules.EXPLICIT_GROUP_TARGETS["io.insert-koin"])
+        assertEquals("ch.netplus.tv.koin", ComposeModules.EXPLICIT_GROUP_TARGETS["io.insert-koin"])
     }
 
     @Test
     fun `EXPLICIT_GROUP_TARGETS maps io_coil-kt_coil3 to the fork's dev_sajidali coil3 group`() {
-        assertEquals("dev.sajidali.coil3", ComposeModules.EXPLICIT_GROUP_TARGETS["io.coil-kt.coil3"])
+        assertEquals("ch.netplus.tv.coil3", ComposeModules.EXPLICIT_GROUP_TARGETS["io.coil-kt.coil3"])
     }
 
     @Test
@@ -1210,7 +1210,7 @@ class ComposeModulesTest {
         groupMappings.putAll(ComposeModules.EXPLICIT_GROUP_TARGETS)
         groupMappings.putAll(emptyMap())
 
-        assertEquals("dev.sajidali.androidx.tv", groupMappings["androidx.tv"])
+        assertEquals("ch.netplus.tv.androidx.tv", groupMappings["androidx.tv"])
     }
 
     @Test
@@ -1224,8 +1224,8 @@ class ComposeModulesTest {
         groupMappings.putAll(ComposeModules.EXPLICIT_GROUP_TARGETS)
         groupMappings.putAll(emptyMap())
 
-        assertEquals("dev.sajidali.koin", groupMappings["io.insert-koin"])
-        assertEquals("dev.sajidali.coil3", groupMappings["io.coil-kt.coil3"])
+        assertEquals("ch.netplus.tv.koin", groupMappings["io.insert-koin"])
+        assertEquals("ch.netplus.tv.coil3", groupMappings["io.coil-kt.coil3"])
     }
 
     @Test
@@ -1261,7 +1261,7 @@ class ComposeArtifactsTest {
     fun `getTargetMapping returns correct mapping`() {
         val mapping = ComposeArtifacts.getTargetMapping("org.jetbrains.androidx.navigation", "navigation-compose")
         assertNotNull(mapping)
-        assertEquals("dev.sajidali.androidx.navigation", mapping!!.first)
+        assertEquals("ch.netplus.tv.androidx.navigation", mapping!!.first)
         assertEquals("navigation-compose", mapping.second)
     }
 

@@ -1,4 +1,4 @@
-package dev.sajidali.compose.tvos
+package ch.netplus.tv.compose.tvos
 
 import org.gradle.testkit.runner.BuildResult
 import org.gradle.testkit.runner.GradleRunner
@@ -19,8 +19,8 @@ import kotlin.test.assertTrue
  *
  * Like [GranularMetadataVisibilityFunctionalTest], these tests need the REAL published
  * coordinates (Maven Central), not the synthetic fixture repo: the bug reproduces on the genuine
- * `dev.sajidali.compose.ui:ui-tvosarm64:1.12.0` metadata, whose dependency on
- * `dev.sajidali.androidx.navigationevent:navigationevent-compose:1.1.1` has NO official twin
+ * `ch.netplus.tv.compose.ui:ui-tvosarm64:1.12.0` metadata, whose dependency on
+ * `ch.netplus.tv.androidx.navigationevent:navigationevent-compose:1.1.1` has NO official twin
  * (JetBrains never published `navigationevent-compose:1.1.1`). They only resolve a dependency
  * graph (the `resolveGraph` task, same shape as [ComposeTvosFunctionalTest]'s), never compile,
  * so no Kotlin/Native distribution is needed. Each test is skipped (JUnit assumption) when Maven
@@ -86,11 +86,11 @@ class FailClosedOfficialRewriteFunctionalTest {
             "the 1.4.0 rewrite must still map ui-backhandler back to its official umbrella; got:\n${resolved.joinToString("\n")}"
         )
         assertFalse(
-            resolved.any { it.contains("dev.sajidali.compose.ui:ui-backhandler:$COMPOSE_VERSION ") },
+            resolved.any { it.contains("ch.netplus.tv.compose.ui:ui-backhandler:$COMPOSE_VERSION ") },
             "the fork umbrella must not remain in the graph once rewritten; got:\n${resolved.joinToString("\n")}"
         )
         assertTrue(
-            resolved.any { it.contains("dev.sajidali.compose.ui:ui-backhandler-tvosarm64:$COMPOSE_VERSION") },
+            resolved.any { it.contains("ch.netplus.tv.compose.ui:ui-backhandler-tvosarm64:$COMPOSE_VERSION") },
             "the official umbrella must resolve through its injected variant to the fork platform module; got:\n${resolved.joinToString("\n")}"
         )
         assertFalse(
@@ -150,7 +150,7 @@ class FailClosedOfficialRewriteFunctionalTest {
             }
 
             plugins {
-                id("dev.sajidali.compose-tvos") version "$pluginVersion"
+                id("ch.netplus.tv.compose-tvos") version "$pluginVersion"
             }
 
             composeTvos {
@@ -240,7 +240,7 @@ class FailClosedOfficialRewriteFunctionalTest {
         private const val COMPOSE_VERSION = "1.12.0"
         private const val GRADLE_VERSION = "8.14.4"
 
-        private const val FORK_EDGE = "dev.sajidali.androidx.navigationevent:navigationevent-compose:1.1.1"
+        private const val FORK_EDGE = "ch.netplus.tv.androidx.navigationevent:navigationevent-compose:1.1.1"
         private const val UNPUBLISHED_OFFICIAL = "org.jetbrains.androidx.navigationevent:navigationevent-compose:1.1.1"
         private const val UNMAPPED_WARN_MARKER = "left pointing at the fork umbrella because the official counterpart could not be confirmed"
 

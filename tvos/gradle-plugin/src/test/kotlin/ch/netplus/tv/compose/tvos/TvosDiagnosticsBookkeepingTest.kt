@@ -1,4 +1,4 @@
-package dev.sajidali.compose.tvos
+package ch.netplus.tv.compose.tvos
 
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -28,7 +28,7 @@ class TvosDiagnosticsBookkeepingTest {
     fun `recordEmptyForkDiscovery records a skip, not a genuine gap, when the official artifact already covers the target`() {
         TvosDiagnosticsBookkeeping.recordEmptyForkDiscovery(
             sourceModule = "org.jetbrains.compose.runtime:runtime:1.13.0-beta01",
-            targetCoordinate = "dev.sajidali.compose.runtime:runtime:1.13.0-beta01",
+            targetCoordinate = "ch.netplus.tv.compose.runtime:runtime:1.13.0-beta01",
             alreadySupportedTargets = setOf("tvos_arm64"),
             repositoryUrls = emptyList(),
             offline = false
@@ -46,7 +46,7 @@ class TvosDiagnosticsBookkeepingTest {
     fun `recordEmptyForkDiscovery records a genuine gap when the official artifact has no tvOS coverage either`() {
         TvosDiagnosticsBookkeeping.recordEmptyForkDiscovery(
             sourceModule = "g:material-ripple:1.11.0-beta03",
-            targetCoordinate = "dev.sajidali.g:material-ripple:1.11.0-beta03",
+            targetCoordinate = "ch.netplus.tv.g:material-ripple:1.11.0-beta03",
             alreadySupportedTargets = emptySet(),
             repositoryUrls = emptyList(),
             offline = false

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks that every dev.sajidali coordinate implied by manifest/compose-tvos-versions.json
+"""Checks that every ch.netplus.tv coordinate implied by manifest/compose-tvos-versions.json
 still resolves on Maven Central.
 
 Run weekly (+ on manual dispatch, see .github/workflows/check-manifest.yml) to catch
@@ -7,11 +7,11 @@ manifest-vs-Central drift. This guards against the fork publishing a NEW version
 artifact without the manifest being updated to match (or vice versa).
 
 NOTE: this script -- and the workflow that runs it -- will fail until the Phase 5 Central
-publication of the dev.sajidali.* fork artifacts has actually gone live (see
+publication of the ch.netplus.tv.* fork artifacts has actually gone live (see
 .superpowers/sdd/task-11-prep-report.md section 7). That is expected pre-publication.
 
-For every mapping key, the checked (dev.sajidali) coordinate is derived by:
-  - rewriting only the LEADING "org.jetbrains" segment of the group to "dev.sajidali"
+For every mapping key, the checked (ch.netplus.tv) coordinate is derived by:
+  - rewriting only the LEADING "org.jetbrains" segment of the group to "ch.netplus.tv"
     (mirrors TvosArtifactMapping.mapGroupId's root-only rewrite: everything after the root
     segment is left untouched), and
   - using the artifact named in the key if present ("group:artifact:versionPattern"),
@@ -29,7 +29,7 @@ import urllib.request
 
 MANIFEST_PATH = "manifest/compose-tvos-versions.json"
 SOURCE_PREFIX = "org.jetbrains"
-TARGET_PREFIX = "dev.sajidali"
+TARGET_PREFIX = "ch.netplus.tv"
 CENTRAL_BASE = "https://repo1.maven.org/maven2"
 
 # Sourced from the real published tree (.superpowers/sdd/task-8c-report.md /
@@ -114,8 +114,8 @@ def main() -> int:
             print(f"OK    {coordinate}")
 
     if gradle_plugin_version:
-        coordinate = f"dev.sajidali.compose:compose-gradle-plugin:{gradle_plugin_version}"
-        missing = check_coordinate("dev.sajidali.compose", "compose-gradle-plugin", gradle_plugin_version)
+        coordinate = f"ch.netplus.tv.compose:compose-gradle-plugin:{gradle_plugin_version}"
+        missing = check_coordinate("ch.netplus.tv.compose", "compose-gradle-plugin", gradle_plugin_version)
         if missing:
             all_missing[coordinate] = missing
         else:
@@ -129,7 +129,7 @@ def main() -> int:
                 print(f"    missing: {url}", file=sys.stderr)
         return 1
 
-    print("\nAll manifest-derived dev.sajidali coordinates resolve on Maven Central.")
+    print("\nAll manifest-derived ch.netplus.tv coordinates resolve on Maven Central.")
     return 0
 
 

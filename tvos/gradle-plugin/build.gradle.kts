@@ -142,16 +142,16 @@ tasks.test {
 }
 
 gradlePlugin {
-    website.set("https://github.com/sajidalidev/compose-tvos")
-    vcsUrl.set("https://github.com/sajidalidev/compose-tvos")
+    website.set("https://github.com/jj-netplus/compose-tvos")
+    vcsUrl.set("https://github.com/jj-netplus/compose-tvos")
 
     plugins {
         create("composeTvosSettings") {
-            id = "dev.sajidali.compose-tvos"
+            id = "ch.netplus.tv.compose-tvos"
             displayName = "Compose tvOS"
             description = "Adds tvOS support to JetBrains Compose Multiplatform by injecting tvOS variants from alternative artifacts."
             tags.set(listOf("kotlin", "compose", "multiplatform", "tvos", "apple", "kotlin-native"))
-            implementationClass = "dev.sajidali.compose.tvos.ComposeTvosRedirectSettingsPlugin"
+            implementationClass = "ch.netplus.tv.compose.tvos.ComposeTvosRedirectSettingsPlugin"
         }
     }
 }
@@ -165,7 +165,7 @@ mavenPublishing {
     pom {
         name.set("Compose tvOS")
         description.set("A Gradle plugin that adds tvOS support to JetBrains Compose Multiplatform projects by injecting tvOS variants from alternative artifacts.")
-        url.set("https://github.com/sajidalidev/compose-tvos")
+        url.set("https://github.com/jj-netplus/compose-tvos")
         inceptionYear.set("2025")
 
         licenses {
@@ -178,6 +178,12 @@ mavenPublishing {
 
         developers {
             developer {
+                id.set("jj-netplus")
+                name.set("net+ TV")
+                url.set("https://github.com/jj-netplus")
+            }
+            // Original author
+            developer {
                 id.set("sajidalidev")
                 name.set("Sajid Ali")
                 email.set("sajidalidev@users.noreply.github.com")
@@ -186,14 +192,14 @@ mavenPublishing {
         }
 
         scm {
-            url.set("https://github.com/sajidalidev/compose-tvos")
-            connection.set("scm:git:git://github.com/sajidalidev/compose-tvos.git")
-            developerConnection.set("scm:git:ssh://git@github.com/sajidalidev/compose-tvos.git")
+            url.set("https://github.com/jj-netplus/compose-tvos")
+            connection.set("scm:git:git://github.com/jj-netplus/compose-tvos.git")
+            developerConnection.set("scm:git:ssh://git@github.com/jj-netplus/compose-tvos.git")
         }
 
         issueManagement {
             system.set("GitHub Issues")
-            url.set("https://github.com/sajidalidev/compose-tvos/issues")
+            url.set("https://github.com/jj-netplus/compose-tvos/issues")
         }
     }
 }

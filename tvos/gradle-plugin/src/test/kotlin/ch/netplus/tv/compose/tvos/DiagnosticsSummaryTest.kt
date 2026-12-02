@@ -1,4 +1,4 @@
-package dev.sajidali.compose.tvos
+package ch.netplus.tv.compose.tvos
 
 import org.gradle.api.GradleException
 import org.gradle.api.logging.Logger
@@ -18,19 +18,19 @@ import kotlin.test.assertTrue
  */
 class DiagnosticsSummaryTest {
 
-    private fun emptyDiscovery(sourceModule: String, targetCoordinate: String = "dev.sajidali.$sourceModule") =
+    private fun emptyDiscovery(sourceModule: String, targetCoordinate: String = "ch.netplus.tv.$sourceModule") =
         EmptyDiscoveryRecord(sourceModule, targetCoordinate, repositoryUrls = emptyList(), offline = false)
 
     private fun injection(sourceModule: String) =
-        InjectionRecord(sourceModule, targetCoordinate = "dev.sajidali.$sourceModule", variantCount = 1)
+        InjectionRecord(sourceModule, targetCoordinate = "ch.netplus.tv.$sourceModule", variantCount = 1)
 
     private fun skipped(sourceModule: String) =
         SkippedAlreadySupportedRecord(sourceModule, targetCoordinate = sourceModule, skippedNativeTargets = listOf("tvos_arm64"))
 
     private fun unmappedEdge(forkCoordinate: String) = UnmappedForkEdgeRecord(
-        forkModule = "dev.sajidali.compose.ui:ui-tvosarm64:1.12.0",
+        forkModule = "ch.netplus.tv.compose.ui:ui-tvosarm64:1.12.0",
         forkCoordinate = forkCoordinate,
-        officialCoordinate = forkCoordinate.replaceFirst("dev.sajidali.", "org.jetbrains."),
+        officialCoordinate = forkCoordinate.replaceFirst("ch.netplus.tv.", "org.jetbrains."),
         reason = "its existence could not be confirmed (a configured repository failed to answer)",
         repositoryUrls = listOf("http://127.0.0.1:1/m2", "https://repo.maven.apache.org/maven2"),
         offline = false
@@ -40,7 +40,7 @@ class DiagnosticsSummaryTest {
 
     @Test
     fun `an unmapped fork edge is reported as a WARN naming the fork and official coordinates`() {
-        val edge = "dev.sajidali.androidx.navigationevent:navigationevent-compose:1.1.1"
+        val edge = "ch.netplus.tv.androidx.navigationevent:navigationevent-compose:1.1.1"
         val snapshot = DiagnosticsSnapshot(
             injections = emptyList(),
             emptyDiscoveries = emptyList(),
@@ -53,7 +53,7 @@ class DiagnosticsSummaryTest {
         val warn = logger.warnMessages.single()
         assertTrue(warn.contains(edge), "WARN must name the fork coordinate; got: $warn")
         assertTrue(warn.contains("org.jetbrains.androidx.navigationevent:navigationevent-compose:1.1.1"), "WARN must name the official coordinate; got: $warn")
-        assertTrue(warn.contains("dev.sajidali.compose.ui:ui-tvosarm64:1.12.0"), "WARN must name the fork platform module; got: $warn")
+        assertTrue(warn.contains("ch.netplus.tv.compose.ui:ui-tvosarm64:1.12.0"), "WARN must name the fork platform module; got: $warn")
         assertTrue(warn.contains("http://127.0.0.1:1/m2"), "WARN must list the configured repositories; got: $warn")
         assertTrue(warn.contains("strictMode"), "WARN must point at strictMode; got: $warn")
     }
@@ -63,7 +63,7 @@ class DiagnosticsSummaryTest {
         val snapshot = DiagnosticsSnapshot(
             injections = emptyList(),
             emptyDiscoveries = emptyList(),
-            unmappedForkEdges = listOf(unmappedEdge("dev.sajidali.compose.ui:ui-graphics:1.12.0"))
+            unmappedForkEdges = listOf(unmappedEdge("ch.netplus.tv.compose.ui:ui-graphics:1.12.0"))
         )
         val logger = RecordingLogger()
 
@@ -74,7 +74,7 @@ class DiagnosticsSummaryTest {
 
     @Test
     fun `strictMode turns an unmapped fork edge into a build failure naming the coordinate`() {
-        val edge = "dev.sajidali.androidx.navigationevent:navigationevent-compose:1.1.1"
+        val edge = "ch.netplus.tv.androidx.navigationevent:navigationevent-compose:1.1.1"
         val snapshot = DiagnosticsSnapshot(
             injections = emptyList(),
             emptyDiscoveries = emptyList(),
@@ -96,7 +96,7 @@ class DiagnosticsSummaryTest {
         val snapshot = DiagnosticsSnapshot(
             injections = emptyList(),
             emptyDiscoveries = listOf(emptyDiscovery("g:material-ripple:1.12.0")),
-            unmappedForkEdges = listOf(unmappedEdge("dev.sajidali.compose.ui:ui-graphics:1.12.0"))
+            unmappedForkEdges = listOf(unmappedEdge("ch.netplus.tv.compose.ui:ui-graphics:1.12.0"))
         )
 
         val failure = assertFailsWith<GradleException> {
@@ -104,7 +104,7 @@ class DiagnosticsSummaryTest {
         }
         val message = failure.message.orEmpty()
         assertTrue(message.contains("g:material-ripple:1.12.0"), "got: $message")
-        assertTrue(message.contains("dev.sajidali.compose.ui:ui-graphics:1.12.0"), "got: $message")
+        assertTrue(message.contains("ch.netplus.tv.compose.ui:ui-graphics:1.12.0"), "got: $message")
     }
 
     @Test
@@ -183,8 +183,8 @@ class DiagnosticsSummaryTest {
     @Test
     fun `an exact group and module match at a different version is required -- a different module is never suppressed by coincidence`() {
         val snapshot = DiagnosticsSnapshot(
-            injections = listOf(injection("dev.sajidali.compose.ui:ui:1.12.0-beta01")),
-            emptyDiscoveries = listOf(emptyDiscovery("dev.sajidali.compose.ui:ui-text:1.11.0-beta03"))
+            injections = listOf(injection("ch.netplus.tv.compose.ui:ui:1.12.0-beta01")),
+            emptyDiscoveries = listOf(emptyDiscovery("ch.netplus.tv.compose.ui:ui-text:1.11.0-beta03"))
         )
 
         val filtered = DiagnosticsSummary.filterConflictLosers(snapshot)

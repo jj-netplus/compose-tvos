@@ -9,7 +9,7 @@ permalink: /troubleshooting.html
 
 ## `[ComposeTvos] WARNING: tvOS variant discovery found nothing for N redirect-eligible module(s)`
 
-This means the plugin looked for a tvOS `klib` (official first, then the `dev.sajidali` fork)
+This means the plugin looked for a tvOS `klib` (official first, then the `ch.netplus.tv` fork)
 for one or more modules and found neither, for the *exact* `group:artifact:version` it was asked
 about. Two common causes:
 
@@ -79,7 +79,7 @@ simulator builds instead.
 ## Plugin does not resolve
 
 Version 1.1.0+ resolves from the
-[Gradle Plugin Portal](https://plugins.gradle.org/plugin/dev.sajidali.compose-tvos) with no
+[Gradle Plugin Portal](https://plugins.gradle.org/plugin/ch.netplus.tv.compose-tvos) with no
 `pluginManagement` configuration (it is also on Maven Central). If resolution fails, check for
 a `pluginManagement.repositories` block of your own that omits `gradlePluginPortal()` — once
 you declare that block, Gradle stops adding the Portal implicitly, so keep both

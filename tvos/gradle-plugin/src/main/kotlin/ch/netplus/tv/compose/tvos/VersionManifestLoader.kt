@@ -1,4 +1,4 @@
-package dev.sajidali.compose.tvos
+package ch.netplus.tv.compose.tvos
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -16,7 +16,7 @@ import java.security.MessageDigest
  * or `*:versionPattern`. Versions accept `1.10.*` wildcards.
  *
  * `gradlePlugin` (schema 2+) optionally pins the version of the substituted
- * `dev.sajidali.compose:compose-gradle-plugin` artifact used by the `org.jetbrains.compose`
+ * `ch.netplus.tv.compose:compose-gradle-plugin` artifact used by the `org.jetbrains.compose`
  * plugin-marker interception (see [ComposeTvosRedirectSettingsPlugin]). `ignoreUnknownKeys`
  * on the shared [Json] instance means schema-1 manifests (missing this field entirely) still
  * parse fine -- `gradlePlugin` simply stays null -- so both schema 1 and schema 2 documents

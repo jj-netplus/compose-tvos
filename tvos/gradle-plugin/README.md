@@ -10,7 +10,7 @@ Full documentation: https://sajidalidev.github.io/compose-tvos/
 ```kotlin
 // settings.gradle.kts
 plugins {
-    id("dev.sajidali.compose-tvos") version "1.4.2"
+    id("ch.netplus.tv.compose-tvos") version "1.4.2"
 }
 ```
 
@@ -25,20 +25,20 @@ This plugin closes that gap at *dependency-resolution time*, in your build, with
 your `dependencies {}` declarations:
 
 - **tvOS variant injection.** A `ComponentMetadataRule` (`TvosVariantInjectionRule`) attaches a
-  `dev.sajidali.*`-published tvOS `available-at` variant onto the official
+  `ch.netplus.tv.*`-published tvOS `available-at` variant onto the official
   `org.jetbrains.*` umbrella module for every covered group (see below), so Gradle's own variant
   resolution picks the tvOS artifact for tvOS targets while iOS/Android/Desktop targets keep
   resolving the official JetBrains artifact untouched.
 - **Official-first.** Before injecting or substituting anything, the plugin checks whether the
   *official* artifact you requested already ships a genuine tvOS `klib` at that exact
   `group:artifact:version` (this has started happening upstream for some modules, e.g.
-  `org.jetbrains.compose.runtime`). If it does, the plugin leaves it alone — no `dev.sajidali`
+  `org.jetbrains.compose.runtime`). If it does, the plugin leaves it alone — no `ch.netplus.tv`
   coordinate is ever introduced for that dependency. This applies to both the metadata-rule
   injection path and the separate project-level dependency-substitution path.
 - **`org.jetbrains.compose` plugin-marker interception.** `plugins { id("org.jetbrains.compose") }`
   in a project build script is transparently substituted (via
   `pluginManagement.resolutionStrategy.eachPlugin`) to the tvOS-patched
-  `dev.sajidali.compose:compose-gradle-plugin` fork, so tvOS Compose Resources packaging works
+  `ch.netplus.tv.compose:compose-gradle-plugin` fork, so tvOS Compose Resources packaging works
   with no consumer-side plugin-id change. Version resolution (first non-null wins):
   `composeTvos.composeGradlePluginVersion` → the manifest's `gradlePlugin` field → the requested
   `org.jetbrains.compose` version (same-version convention). Opt out entirely with:
@@ -58,7 +58,7 @@ your `dependencies {}` declarations:
   manifest fetching entirely and rely solely on your own `versionMappings`/the same-version
   convention.
 - **`strictMode`.** By default, a redirect-eligible module that resolves to zero tvOS variants
-  (i.e., the plugin looked, but neither the official artifact nor the `dev.sajidali` fork has a
+  (i.e., the plugin looked, but neither the official artifact nor the `ch.netplus.tv` fork has a
   tvOS `klib` for the requested version) is reported as an end-of-build `WARNING` block, not a
   build failure — some of these are pre-conflict-resolution candidate versions Gradle never
   actually consumes (see Troubleshooting below), so failing on every one would be noisy. Set
@@ -81,7 +81,7 @@ your `dependencies {}` declarations:
 
 ## Covered groups
 
-The plugin redirects these 15 `org.jetbrains.*` groups to their `dev.sajidali.*` tvOS-fork twin
+The plugin redirects these 15 `org.jetbrains.*` groups to their `ch.netplus.tv.*` tvOS-fork twin
 whenever a tvOS Kotlin target requests them:
 
 - `org.jetbrains.compose.ui`
@@ -107,12 +107,12 @@ whenever a tvOS Kotlin target requests them:
 Three third-party groups are redirected by default as well (a consumer's
 own `additionalGroups` can still override them):
 
-- `androidx.tv` (`tv-material`) → `dev.sajidali.androidx.tv` — the fork's Compose Multiplatform
+- `androidx.tv` (`tv-material`) → `ch.netplus.tv.androidx.tv` — the fork's Compose Multiplatform
   port of Android TV's `tv-material`
-- `io.insert-koin` → `dev.sajidali.koin` — only the modules upstream Koin does not ship tvOS
+- `io.insert-koin` → `ch.netplus.tv.koin` — only the modules upstream Koin does not ship tvOS
   klibs for (`koin-compose`, `koin-compose-viewmodel`); `koin-core`/`koin-core-viewmodel` are
   official-first and stay on the stock artifact
-- `io.coil-kt.coil3` → `dev.sajidali.coil3` — Coil 3 (`coil`, `coil-core`, `coil-compose`,
+- `io.coil-kt.coil3` → `ch.netplus.tv.coil3` — Coil 3 (`coil`, `coil-core`, `coil-compose`,
   `coil-compose-core`, `coil-network-core`, `coil-network-ktor3`, `coil-network-cache-control`,
   `coil-svg`)
 
@@ -122,11 +122,11 @@ publish their own tvOS-less umbrella artifacts the same way JetBrains does.
 
 ## Supported version matrix
 
-The fork republishes upstream Compose Multiplatform/AndroidX libraries under `dev.sajidali.*`
+The fork republishes upstream Compose Multiplatform/AndroidX libraries under `ch.netplus.tv.*`
 with tvOS `klib`s added. Versions currently published (verify against the manifest / your own
 `versionMappings` for anything not covered by the same-version convention):
 
-| Component | Published `dev.sajidali` version |
+| Component | Published `ch.netplus.tv` version |
 |---|---|
 | `compose.{ui,foundation,runtime,animation,material,components}` | `1.12.0` |
 | `compose.material3` (JetBrains' pairing for the 1.12.0 Compose line) | `1.12.0-alpha03` |
@@ -150,7 +150,7 @@ with tvOS `klib`s added. Versions currently published (verify against the manife
   and Koin `klib`s are compiled with Kotlin/Native `2.3.x` (`abi_version=2.3.0`) — an older
   Kotlin version's compiler will not be ABI-compatible with these artifacts on tvOS targets.
   Non-tvOS targets in the same project are unaffected by this constraint (they never touch a
-  `dev.sajidali` artifact).
+  `ch.netplus.tv` artifact).
 - **Coil 3.6.1 needs Kotlin 2.4.x.** Upstream Coil 3.6.1 (and therefore the fork) is compiled
   with Kotlin 2.4.10 (`abi_version=2.4.0`); a Kotlin 2.3.x compiler rejects those klibs on every
   Apple target. Projects still on Kotlin 2.3.x should stay on `io.coil-kt.coil3:*:3.5.0`, which
@@ -164,7 +164,7 @@ The plugin works out of the box with sensible defaults. Full optional configurat
 ```kotlin
 // settings.gradle.kts
 plugins {
-    id("dev.sajidali.compose-tvos") version "1.4.2"
+    id("ch.netplus.tv.compose-tvos") version "1.4.2"
 }
 
 composeTvos {
@@ -184,16 +184,16 @@ composeTvos {
     // versionMappings.put("org.jetbrains.compose.material3:<requested>", "<fork version>")
 
     // Point at a different (or empty, to disable) version-mapping manifest.
-    manifestUrl.set("https://raw.githubusercontent.com/sajidalidev/compose-tvos/main/manifest/compose-tvos-versions.json")
+    manifestUrl.set("https://raw.githubusercontent.com/jj-netplus/compose-tvos/main/manifest/compose-tvos-versions.json")
 
     // Add additional library groups to redirect (androidx.tv, io.insert-koin and
     // io.coil-kt.coil3 are already defaults; shown here as the pattern).
-    additionalGroups.put("io.insert-koin", "dev.sajidali.koin")
+    additionalGroups.put("io.insert-koin", "ch.netplus.tv.koin")
 
     // Add specific artifact mappings.
     additionalArtifacts.put(
         "io.coil-kt.coil3:coil-compose",
-        "dev.sajidali.coil3:coil-compose"
+        "ch.netplus.tv.coil3:coil-compose"
     )
 
     // Opt out of the org.jetbrains.compose plugin-marker interception (resolve the official,
@@ -254,7 +254,7 @@ a missing-resource exception.
 
 ### `[ComposeTvos] WARNING: tvOS variant discovery found nothing for N redirect-eligible module(s)`
 
-This means the plugin looked for a tvOS `klib` (official first, then the `dev.sajidali` fork) for
+This means the plugin looked for a tvOS `klib` (official first, then the `ch.netplus.tv` fork) for
 one or more modules and found neither, for the *exact* `group:artifact:version` it was asked
 about. Two common causes:
 

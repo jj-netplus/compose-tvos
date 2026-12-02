@@ -2,7 +2,7 @@
 # with what's actually published on Maven Central.
 #
 # NOTE: this workflow is written to work AFTER the Phase 5 Central publication of the
-# dev.sajidali.* fork artifacts has gone live -- see .superpowers/sdd/task-11-prep-report.md
+# ch.netplus.tv.* fork artifacts has gone live -- see .superpowers/sdd/task-11-prep-report.md
 # section 7 for the full ordered pre-publish checklist. Until then, every coordinate this
 # workflow checks is genuinely unpublished, so it is EXPECTED to fail loudly rather than pass
 # silently. `continue-on-error` is deliberately left at its default (false) so that expected

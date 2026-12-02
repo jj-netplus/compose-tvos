@@ -25,12 +25,12 @@ tvOS yet.
 ```kotlin
 // settings.gradle.kts
 plugins {
-    id("dev.sajidali.compose-tvos") version "1.4.2"
+    id("ch.netplus.tv.compose-tvos") version "1.4.2"
 }
 ```
 
 That is the entire required setup: the plugin resolves from the
-[Gradle Plugin Portal](https://plugins.gradle.org/plugin/dev.sajidali.compose-tvos), and once
+[Gradle Plugin Portal](https://plugins.gradle.org/plugin/ch.netplus.tv.compose-tvos), and once
 applied it takes care of the rest (including adding `mavenCentral()` to plugin resolution for
 the tvOS-patched Compose Gradle plugin it substitutes). If your build declares its own
 `pluginManagement.repositories` block, keep `gradlePluginPortal()` and `mavenCentral()` in it.
@@ -74,7 +74,7 @@ See the full list of redirected dependency groups in
   and Koin `klib`s are compiled with Kotlin/Native `2.3.x` (`abi_version=2.3.0`) — an older
   Kotlin version's compiler is not ABI-compatible with these artifacts on tvOS targets. Non-tvOS
   targets in the same project are unaffected by this constraint (they never touch a
-  `dev.sajidali` artifact).
+  `ch.netplus.tv` artifact).
 - **Coil 3.6.1 needs Kotlin 2.4.x** (upstream Coil 3.6.1 is compiled with Kotlin 2.4.10,
   `abi_version=2.4.0`); projects on Kotlin 2.3.x should stay on `io.coil-kt.coil3:*:3.5.0`, which
   the fork also publishes.
@@ -92,6 +92,6 @@ See the full list of redirected dependency groups in
 ## Demo
 
 A working, canonical tvOS Compose Multiplatform consumer of this plugin lives in
-[`demo/`](https://github.com/sajidalidev/compose-tvos/tree/main/demo) in the repository:
+[`demo/`](https://github.com/jj-netplus/compose-tvos/tree/main/demo) in the repository:
 `compose.runtime`/`foundation`/`material3`/`components.resources`, `navigation-compose`,
 `lifecycle-viewmodel-compose`, tvOS + iOS targets, and Compose Resources.

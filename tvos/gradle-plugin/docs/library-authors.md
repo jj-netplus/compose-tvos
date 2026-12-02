@@ -10,7 +10,7 @@ permalink: /library-authors.html
 This plugin was verified against two real, independent third-party Kotlin Multiplatform
 libraries — [Koin](https://insert-koin.io/)'s `koin-compose` module and
 [Coil](https://coil-kt.github.io/coil/)'s `coil-compose-core` module — confirming resolution,
-compilation, and zero `dev.sajidali` leakage into non-tvOS targets in both cases. The recipe
+compilation, and zero `ch.netplus.tv` leakage into non-tvOS targets in both cases. The recipe
 below is exactly what was applied.
 
 ## 1. Add the tvOS targets
@@ -43,7 +43,7 @@ pluginManagement {
 
 // 2. The plugins {} block applying the plugin comes after pluginManagement {}.
 plugins {
-    id("dev.sajidali.compose-tvos") version "1.4.2"
+    id("ch.netplus.tv.compose-tvos") version "1.4.2"
 }
 
 // 3. The composeTvos {} extension block comes after the plugins {} block that applies it.
@@ -69,7 +69,7 @@ doesn't exist upstream at all can break resolution for *every* platform, not jus
 ./gradlew :your-module:compileKotlinTvosArm64
 ```
 
-The first command's output should show `dev.sajidali.*` coordinates (or genuine official tvOS
+The first command's output should show `ch.netplus.tv.*` coordinates (or genuine official tvOS
 variants, for official-first cases) throughout your tvOS dependency graph, with no unresolved
 modules. The second should compile clean against those `klib`s.
 
@@ -79,7 +79,7 @@ As a control, confirm iOS (or another non-tvOS target) is completely unaffected:
 ./gradlew :your-module:dependencies --configuration iosArm64CompileKlibraries
 ```
 
-This configuration's output should contain zero `dev.sajidali` coordinates — the plugin only
+This configuration's output should contain zero `ch.netplus.tv` coordinates — the plugin only
 ever acts on tvOS-targeting configurations.
 
 Since 1.4.0, this all also works for a symbol your `commonMain` (or another shared source set
@@ -100,10 +100,10 @@ file still declares its dependencies against the official `org.jetbrains.*` coor
 in `dependencies {}`.
 
 That means anyone who depends on your library from their own tvOS Kotlin Multiplatform project
-still needs to apply `dev.sajidali.compose-tvos` in *their own* `settings.gradle.kts` too, so
+still needs to apply `ch.netplus.tv.compose-tvos` in *their own* `settings.gradle.kts` too, so
 that their build's dependency graph — which now transitively includes the same
 `org.jetbrains.*` Compose/AndroidX coordinates your library depends on — gets redirected the
-same way. A publish-time metadata rewrite (so a library could depend on `dev.sajidali.*`
+same way. A publish-time metadata rewrite (so a library could depend on `ch.netplus.tv.*`
 coordinates directly, with no consumer-side plugin needed) is a possible future direction but is
 not part of this plugin today.
 

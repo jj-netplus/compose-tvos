@@ -33,7 +33,7 @@ import platform.UIKit.UIViewController
  * End-to-end proof for the tvOS redirect plugin: a Material3 screen driven by
  * navigation-compose + lifecycle-viewmodel-compose, with a compose-resources drawable and
  * string, compiled/linked for tvosArm64/tvosSimulatorArm64 through the one-line
- * `dev.sajidali.compose-tvos` settings plugin (and, via iosArm64, proven to leave iOS
+ * `ch.netplus.tv.compose-tvos` settings plugin (and, via iosArm64, proven to leave iOS
  * untouched).
  */
 private class CounterViewModel : androidx.lifecycle.ViewModel() {
