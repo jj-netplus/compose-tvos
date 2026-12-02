@@ -15,7 +15,7 @@ that publishes it; members with no project here (the compose-multiplatform repo'
 
 Usage:
   publish_set.py --ledger <json> [--only-group <org.jetbrains group> ...]
-                 [--include-tests] [--include-tooling-preview] [--ignore-central]
+                 [--include-tests] [--ignore-central]
                  [--format table|json|shell] [--repo-root <path>]
 
 `--format shell` prints bash assignments (arrays, bash 3.2 compatible) for the scripts.
@@ -42,22 +42,20 @@ PUBLICATION_KT = os.path.join(
 NON_LEDGER_LIBRARIES = ("TV_MATERIAL",)
 
 # Ledger libraries the fork leaves to upstream: their tvOS artifacts are consumed by Maven
-# coordinate (org.jetbrains lifecycle/savedstate/window-core, Google's androidx.navigationevent),
+# coordinate (org.jetbrains lifecycle/savedstate/window-core),
 # so the build registers no key for them. Skipped with an info line instead of refused.
-UPSTREAM_LIBRARIES = ("LIFECYCLE", "NAVIGATION_EVENT", "SAVEDSTATE", "WINDOW")
+UPSTREAM_LIBRARIES = ("LIFECYCLE", "SAVEDSTATE", "WINDOW")
 
 # Artifacts the fork never republishes, keyed (group, artifact) -> flag that re-enables them
 # (None = no override). ui-test/ui-test-junit4 are test harnesses a tvOS app never ships;
 # ui-tooling and ui-tooling-data are JVM_BASED-only in JetBrainsPublication and have no tvOS
-# variant to add, and neither has the JVM-only desktop umbrella; ui-tooling-preview is an
-# annotation-only module that is not required by any
-# tvOS consumer unless a downstream module explicitly needs the ch.netplus.tv twin.
+# variant to add, and neither has the JVM-only desktop umbrella. ui-tooling-preview is
+# published: any consumer with a @Preview in commonMain resolves it for tvOS.
 NEVER_PUBLISH = {
     ("org.jetbrains.compose.ui", "ui-test"): "--include-tests",
     ("org.jetbrains.compose.ui", "ui-test-junit4"): "--include-tests",
     ("org.jetbrains.compose.ui", "ui-tooling"): None,
     ("org.jetbrains.compose.ui", "ui-tooling-data"): None,
-    ("org.jetbrains.compose.ui", "ui-tooling-preview"): "--include-tooling-preview",
     ("org.jetbrains.compose.desktop", "desktop"): None,
 }
 
@@ -190,8 +188,7 @@ def derive(ledger, args, repo_root):
             continue
         flag = NEVER_PUBLISH.get((a["group"], a["artifact"]), "absent")
         if flag != "absent":
-            enabled = (flag == "--include-tests" and args.include_tests) or (
-                flag == "--include-tooling-preview" and args.include_tooling_preview)
+            enabled = flag == "--include-tests" and args.include_tests
             if not enabled:
                 excluded.append(dict(entry, reason="NEVER_PUBLISH" + (
                     " (override: %s)" % flag if flag else "")))
@@ -272,8 +269,6 @@ def main():
                     help="restrict to this org.jetbrains group (repeatable)")
     ap.add_argument("--include-tests", action="store_true",
                     help="allow ui-test and ui-test-junit4 into the set")
-    ap.add_argument("--include-tooling-preview", action="store_true",
-                    help="allow ui-tooling-preview into the set")
     ap.add_argument("--ignore-central", action="store_true",
                     help="keep artifacts whose ch.netplus.tv twin is already on Central (full rebuild view)")
     ap.add_argument("--format", choices=("table", "json", "shell"), default="table")

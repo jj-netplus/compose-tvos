@@ -39,8 +39,8 @@ The flow, in order:
 2. `python3 scripts/publish_set.py --ledger <json>` prints the derived publish set: every
    ledger artifact with EMPTY `tvos.usable` (advertised-but-404 counts as unusable and needs a
    fork), minus artifacts whose `forkOnCentral` is already true, minus the script's
-   `NEVER_PUBLISH` list (ui-test, ui-test-junit4, ui-tooling, ui-tooling-data,
-   ui-tooling-preview; `--include-tests` / `--include-tooling-preview` re-enable). Each
+   `NEVER_PUBLISH` list (ui-test, ui-test-junit4, ui-tooling, ui-tooling-data, desktop;
+   `--include-tests` re-enables the two test harnesses). Each
    member is resolved to its Gradle project path; artifacts that need a fork but are built by
    the compose-multiplatform repo (`components-*`) are listed separately. The script also
    emits the complete `-Pjetbrains.publication.version.<KEY>` list for all nine ledger

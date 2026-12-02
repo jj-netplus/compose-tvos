@@ -20,7 +20,7 @@
 ## Usage:
 ##   publish-tvos-fork.sh [--ledger <json>] [--only-group <org.jetbrains group>[,...]]
 ##                        [--modules <:path>[,<:path>...]] [--force-modules]
-##                        [--include-tests] [--include-tooling-preview] [--ignore-central]
+##                        [--include-tests] [--ignore-central]
 ##                        [--repo <dir>] [--dry-run] [-- <extra Gradle arguments>]
 ##   --modules must be a subset of the derived publish set; --force-modules overrides that
 ##   check (loudly). --dry-run prints the exact Gradle command and runs nothing.
@@ -51,7 +51,7 @@ while [ $# -gt 0 ]; do
         --modules) MODULES_OVERRIDE="$2"; shift 2 ;;
         --modules=*) MODULES_OVERRIDE="${1#--modules=}"; shift ;;
         --force-modules) FORCE_MODULES=1; shift ;;
-        --include-tests|--include-tooling-preview|--ignore-central) PSET_ARGS+=("$1"); shift ;;
+        --include-tests|--ignore-central) PSET_ARGS+=("$1"); shift ;;
         --repo) REPO_DIR="$2"; shift 2 ;;
         --repo=*) REPO_DIR="${1#--repo=}"; shift ;;
         --dry-run) DRY_RUN=1; shift ;;

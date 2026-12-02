@@ -17,6 +17,9 @@
     },
     "NAVIGATION_3": {
       "jetbrainsVersion": "1.2.0"
+    },
+    "NAVIGATION_EVENT": {
+      "jetbrainsVersion": "1.1.0"
     }
   },
   "artifacts": [
@@ -447,6 +450,20 @@
       "library": "NAVIGATION_3",
       "tvos": {
         "advertised": [],
+        "usable": []
+      },
+      "forkOnCentral": false
+    },
+    {
+      "group": "org.jetbrains.androidx.navigationevent",
+      "artifact": "navigationevent-compose",
+      "version": "1.1.0",
+      "library": "NAVIGATION_EVENT",
+      "tvos": {
+        "advertised": [
+          "tvos_arm64",
+          "tvos_simulator_arm64"
+        ],
         "usable": []
       },
       "forkOnCentral": false

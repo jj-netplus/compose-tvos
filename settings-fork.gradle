@@ -392,6 +392,9 @@ includeProject(":navigation:navigation-compose")
 includeProject(":navigation:navigation-runtime")
 includeProject(":navigation:navigation-testing")
 includeProject(":navigation3:navigation3-ui")
+// Wrapper only: every target redirects to Google's androidx.navigationevent artifact. Built
+// here because upstream's org.jetbrains wrapper advertises tvOS targets it does not publish.
+includeProject(":navigationevent:navigationevent-compose")
 
 includeProject(":internal-testutils-fonts", "testutils/testutils-fonts")
 includeProject(":internal-testutils-navigation", "testutils/testutils-navigation")

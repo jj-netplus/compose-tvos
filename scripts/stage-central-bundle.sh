@@ -19,7 +19,7 @@
 ## Usage:
 ##   stage-central-bundle.sh [--ledger <json>] [--only-group <org.jetbrains group>[,...]]
 ##                           [--modules <:path>[,<:path>...]] [--force-modules]
-##                           [--include-tests] [--include-tooling-preview] [--ignore-central]
+##                           [--include-tests] [--ignore-central]
 ##                           [--clean] [--dry-run]
 ##   --clean deletes a previous build/central-staging-repo + central-bundle.zip first;
 ##   without it a previous bundle is left alone and the script refuses to overwrite it.
@@ -134,7 +134,7 @@ while [ $# -gt 0 ]; do
         --modules) MODULES_OVERRIDE="$2"; shift 2 ;;
         --modules=*) MODULES_OVERRIDE="${1#--modules=}"; shift ;;
         --force-modules) FORCE_MODULES=1; shift ;;
-        --include-tests|--include-tooling-preview|--ignore-central) PSET_ARGS+=("$1"); shift ;;
+        --include-tests|--ignore-central) PSET_ARGS+=("$1"); shift ;;
         --clean) CLEAN=1; shift ;;
         --dry-run) DRY_RUN=1; shift ;;
         -h|--help) sed -n '/^## Usage:/,/^##$/p' "$0" | sed 's/^## \{0,1\}//'; exit 0 ;;
@@ -229,7 +229,7 @@ if [ -n "$MODULES_OVERRIDE" ]; then
                 # No ledger coordinate for a forced module: derive it from the project path the
                 # same way JetBrainsPublication.mavenGroupFor does, with the library version
                 # looked up by asking publish_set.py for the ignore-central view.
-                found="$(python3 "$SCRIPT_DIR/publish_set.py" --ledger "$LEDGER" --format json --ignore-central --include-tests --include-tooling-preview \
+                found="$(python3 "$SCRIPT_DIR/publish_set.py" --ledger "$LEDGER" --format json --ignore-central --include-tests \
                     | python3 -c 'import json,sys; m=sys.argv[1]; r=json.load(sys.stdin); print(next(("%s:%s:%s"%(p["group"],p["artifact"],p["version"]) for p in r["publish"] if p["project"]==m), ""))' "$m")"
                 if [ -z "$found" ]; then
                     echo "ERROR: $m has no coordinate in the ledger at all; cannot stage it." >&2

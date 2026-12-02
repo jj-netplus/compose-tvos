@@ -91,7 +91,8 @@ class PublishSetTests(unittest.TestCase):
         libs = {k: {'jetbrainsVersion': v} for k, v in (
             ('COMPOSE', '1.12.0'), ('COMPOSE_MATERIAL3', '1.12.0-alpha03'),
             ('COMPOSE_MATERIAL3_ADAPTIVE', '1.3.0-beta02'), ('NAVIGATION', '2.10.0-alpha02'),
-            ('NAVIGATION_3', '1.2.0-alpha04'), (extra_library, '1.5.1'))}
+            ('NAVIGATION_3', '1.2.0-alpha04'), ('NAVIGATION_EVENT', '1.1.0'),
+            (extra_library, '1.5.1'))}
         artifacts = [
             {'group': 'org.jetbrains.compose.runtime', 'artifact': 'runtime', 'version': '1.12.0',
              'library': 'COMPOSE', 'tvos': {'usable': [], 'advertised': []}},

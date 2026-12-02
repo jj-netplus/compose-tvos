@@ -47,8 +47,10 @@ object JetBrainsPublication {
      * [usesUpstreamArtifact]), so published dependency edges point at upstream's artifact too.
      * Re-check the list against the upstream .module files whenever the pinned versions move.
      *
-     * lifecycle, savedstate, navigationevent and window-core also ship tvOS upstream; fork-mode
-     * builds already depend on them by Maven coordinate, so they need no entry here.
+     * lifecycle, savedstate and window-core also ship tvOS upstream, and so does Google's
+     * androidx.navigationevent; fork-mode builds already depend on them by Maven coordinate, so
+     * they need no entry here. The org.jetbrains navigationevent-compose wrapper is different:
+     * its metadata lists tvOS targets whose modules are not published, so the fork builds it.
      */
     val upstreamTvosModules: Set<String> = setOf(
         ":compose:runtime:runtime",
@@ -152,6 +154,9 @@ object JetBrainsPublication {
         ),
         "NAVIGATION_3" to listOf(
             ComposeComponent(":navigation3:navigation3-ui"),
+        ),
+        "NAVIGATION_EVENT" to listOf(
+            ComposeComponent(":navigationevent:navigationevent-compose", supportedPlatforms = ComposePlatforms.ALL),
         ),
         // tv-material's androidLibrary target is redirected to the real, already-published
         // androidx.tv:tv-material artifact (see redirect("androidx.tv") { ... } in
