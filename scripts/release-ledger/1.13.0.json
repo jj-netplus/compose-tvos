@@ -1,0 +1,455 @@
+{
+  "schema": 1,
+  "cmpVersion": "1.13.0",
+  "kotlin": "2.4.20",
+  "libraries": {
+    "COMPOSE": {
+      "jetbrainsVersion": "1.13.0"
+    },
+    "COMPOSE_MATERIAL3": {
+      "jetbrainsVersion": "1.13.0"
+    },
+    "COMPOSE_MATERIAL3_ADAPTIVE": {
+      "jetbrainsVersion": "1.4.0-alpha01"
+    },
+    "NAVIGATION": {
+      "jetbrainsVersion": "2.10.0"
+    },
+    "NAVIGATION_3": {
+      "jetbrainsVersion": "1.2.0"
+    }
+  },
+  "artifacts": [
+    {
+      "group": "org.jetbrains.compose.animation",
+      "artifact": "animation",
+      "version": "1.13.0",
+      "library": "COMPOSE",
+      "tvos": {
+        "advertised": [],
+        "usable": []
+      },
+      "forkOnCentral": false
+    },
+    {
+      "group": "org.jetbrains.compose.animation",
+      "artifact": "animation-core",
+      "version": "1.13.0",
+      "library": "COMPOSE",
+      "tvos": {
+        "advertised": [],
+        "usable": []
+      },
+      "forkOnCentral": false
+    },
+    {
+      "group": "org.jetbrains.compose.animation",
+      "artifact": "animation-graphics",
+      "version": "1.13.0",
+      "library": "COMPOSE",
+      "tvos": {
+        "advertised": [],
+        "usable": []
+      },
+      "forkOnCentral": false
+    },
+    {
+      "group": "org.jetbrains.compose.foundation",
+      "artifact": "foundation",
+      "version": "1.13.0",
+      "library": "COMPOSE",
+      "tvos": {
+        "advertised": [],
+        "usable": []
+      },
+      "forkOnCentral": false
+    },
+    {
+      "group": "org.jetbrains.compose.foundation",
+      "artifact": "foundation-layout",
+      "version": "1.13.0",
+      "library": "COMPOSE",
+      "tvos": {
+        "advertised": [],
+        "usable": []
+      },
+      "forkOnCentral": false
+    },
+    {
+      "group": "org.jetbrains.compose.material",
+      "artifact": "material",
+      "version": "1.13.0",
+      "library": "COMPOSE",
+      "tvos": {
+        "advertised": [],
+        "usable": []
+      },
+      "forkOnCentral": false
+    },
+    {
+      "group": "org.jetbrains.compose.material",
+      "artifact": "material-navigation",
+      "version": "1.13.0",
+      "library": "COMPOSE",
+      "tvos": {
+        "advertised": [],
+        "usable": []
+      },
+      "forkOnCentral": false
+    },
+    {
+      "group": "org.jetbrains.compose.material",
+      "artifact": "material-ripple",
+      "version": "1.13.0",
+      "library": "COMPOSE",
+      "tvos": {
+        "advertised": [],
+        "usable": []
+      },
+      "forkOnCentral": false
+    },
+    {
+      "group": "org.jetbrains.compose.runtime",
+      "artifact": "runtime",
+      "version": "1.13.0",
+      "library": "COMPOSE",
+      "tvos": {
+        "advertised": [
+          "tvos_arm64",
+          "tvos_simulator_arm64"
+        ],
+        "usable": [
+          "tvos_arm64",
+          "tvos_simulator_arm64"
+        ]
+      },
+      "forkOnCentral": false
+    },
+    {
+      "group": "org.jetbrains.compose.runtime",
+      "artifact": "runtime-saveable",
+      "version": "1.13.0",
+      "library": "COMPOSE",
+      "tvos": {
+        "advertised": [
+          "tvos_arm64",
+          "tvos_simulator_arm64"
+        ],
+        "usable": [
+          "tvos_arm64",
+          "tvos_simulator_arm64"
+        ]
+      },
+      "forkOnCentral": false
+    },
+    {
+      "group": "org.jetbrains.compose.ui",
+      "artifact": "ui",
+      "version": "1.13.0",
+      "library": "COMPOSE",
+      "tvos": {
+        "advertised": [],
+        "usable": []
+      },
+      "forkOnCentral": false
+    },
+    {
+      "group": "org.jetbrains.compose.ui",
+      "artifact": "ui-geometry",
+      "version": "1.13.0",
+      "library": "COMPOSE",
+      "tvos": {
+        "advertised": [],
+        "usable": []
+      },
+      "forkOnCentral": false
+    },
+    {
+      "group": "org.jetbrains.compose.ui",
+      "artifact": "ui-backhandler",
+      "version": "1.13.0",
+      "library": "COMPOSE",
+      "tvos": {
+        "advertised": [],
+        "usable": []
+      },
+      "forkOnCentral": false
+    },
+    {
+      "group": "org.jetbrains.compose.ui",
+      "artifact": "ui-graphics",
+      "version": "1.13.0",
+      "library": "COMPOSE",
+      "tvos": {
+        "advertised": [],
+        "usable": []
+      },
+      "forkOnCentral": false
+    },
+    {
+      "group": "org.jetbrains.compose.ui",
+      "artifact": "ui-skiko",
+      "version": "1.13.0",
+      "library": "COMPOSE",
+      "tvos": {
+        "advertised": [],
+        "usable": []
+      },
+      "forkOnCentral": false
+    },
+    {
+      "group": "org.jetbrains.compose.ui",
+      "artifact": "ui-test",
+      "version": "1.13.0",
+      "library": "COMPOSE",
+      "tvos": {
+        "advertised": [],
+        "usable": []
+      },
+      "forkOnCentral": false
+    },
+    {
+      "group": "org.jetbrains.compose.ui",
+      "artifact": "ui-test-junit4",
+      "version": "1.13.0",
+      "library": "COMPOSE",
+      "tvos": {
+        "advertised": [],
+        "usable": []
+      },
+      "forkOnCentral": false
+    },
+    {
+      "group": "org.jetbrains.compose.ui",
+      "artifact": "ui-text",
+      "version": "1.13.0",
+      "library": "COMPOSE",
+      "tvos": {
+        "advertised": [],
+        "usable": []
+      },
+      "forkOnCentral": false
+    },
+    {
+      "group": "org.jetbrains.compose.ui",
+      "artifact": "ui-tooling",
+      "version": "1.13.0",
+      "library": "COMPOSE",
+      "tvos": {
+        "advertised": [],
+        "usable": []
+      },
+      "forkOnCentral": false
+    },
+    {
+      "group": "org.jetbrains.compose.ui",
+      "artifact": "ui-tooling-data",
+      "version": "1.13.0",
+      "library": "COMPOSE",
+      "tvos": {
+        "advertised": [],
+        "usable": []
+      },
+      "forkOnCentral": false
+    },
+    {
+      "group": "org.jetbrains.compose.ui",
+      "artifact": "ui-tooling-preview",
+      "version": "1.13.0",
+      "library": "COMPOSE",
+      "tvos": {
+        "advertised": [],
+        "usable": []
+      },
+      "forkOnCentral": false
+    },
+    {
+      "group": "org.jetbrains.compose.ui",
+      "artifact": "ui-uikit",
+      "version": "1.13.0",
+      "library": "COMPOSE",
+      "tvos": {
+        "advertised": [],
+        "usable": []
+      },
+      "forkOnCentral": false
+    },
+    {
+      "group": "org.jetbrains.compose.ui",
+      "artifact": "ui-unit",
+      "version": "1.13.0",
+      "library": "COMPOSE",
+      "tvos": {
+        "advertised": [],
+        "usable": []
+      },
+      "forkOnCentral": false
+    },
+    {
+      "group": "org.jetbrains.compose.ui",
+      "artifact": "ui-util",
+      "version": "1.13.0",
+      "library": "COMPOSE",
+      "tvos": {
+        "advertised": [],
+        "usable": []
+      },
+      "forkOnCentral": false
+    },
+    {
+      "group": "org.jetbrains.compose.desktop",
+      "artifact": "desktop",
+      "version": "1.13.0",
+      "library": "COMPOSE",
+      "tvos": {
+        "advertised": [],
+        "usable": []
+      },
+      "forkOnCentral": false
+    },
+    {
+      "group": "org.jetbrains.compose.material3",
+      "artifact": "material3",
+      "version": "1.13.0",
+      "library": "COMPOSE_MATERIAL3",
+      "tvos": {
+        "advertised": [],
+        "usable": []
+      },
+      "forkOnCentral": false
+    },
+    {
+      "group": "org.jetbrains.compose.material3",
+      "artifact": "material3-window-size-class",
+      "version": "1.13.0",
+      "library": "COMPOSE_MATERIAL3",
+      "tvos": {
+        "advertised": [],
+        "usable": []
+      },
+      "forkOnCentral": false
+    },
+    {
+      "group": "org.jetbrains.compose.material3",
+      "artifact": "material3-adaptive-navigation-suite",
+      "version": "1.13.0",
+      "library": "COMPOSE_MATERIAL3",
+      "tvos": {
+        "advertised": [],
+        "usable": []
+      },
+      "forkOnCentral": false
+    },
+    {
+      "group": "org.jetbrains.compose.material3",
+      "artifact": "material3-ripple",
+      "version": "1.13.0",
+      "library": "COMPOSE_MATERIAL3",
+      "tvos": {
+        "advertised": [],
+        "usable": []
+      },
+      "forkOnCentral": false
+    },
+    {
+      "group": "org.jetbrains.compose.material3.adaptive",
+      "artifact": "adaptive",
+      "version": "1.4.0-alpha01",
+      "library": "COMPOSE_MATERIAL3_ADAPTIVE",
+      "tvos": {
+        "advertised": [],
+        "usable": []
+      },
+      "forkOnCentral": false
+    },
+    {
+      "group": "org.jetbrains.compose.material3.adaptive",
+      "artifact": "adaptive-layout",
+      "version": "1.4.0-alpha01",
+      "library": "COMPOSE_MATERIAL3_ADAPTIVE",
+      "tvos": {
+        "advertised": [],
+        "usable": []
+      },
+      "forkOnCentral": false
+    },
+    {
+      "group": "org.jetbrains.compose.material3.adaptive",
+      "artifact": "adaptive-navigation",
+      "version": "1.4.0-alpha01",
+      "library": "COMPOSE_MATERIAL3_ADAPTIVE",
+      "tvos": {
+        "advertised": [],
+        "usable": []
+      },
+      "forkOnCentral": false
+    },
+    {
+      "group": "org.jetbrains.compose.material3.adaptive",
+      "artifact": "adaptive-navigation3",
+      "version": "1.4.0-alpha01",
+      "library": "COMPOSE_MATERIAL3_ADAPTIVE",
+      "tvos": {
+        "advertised": [],
+        "usable": []
+      },
+      "forkOnCentral": false
+    },
+    {
+      "group": "org.jetbrains.androidx.navigation",
+      "artifact": "navigation-compose",
+      "version": "2.10.0",
+      "library": "NAVIGATION",
+      "tvos": {
+        "advertised": [],
+        "usable": []
+      },
+      "forkOnCentral": false
+    },
+    {
+      "group": "org.jetbrains.androidx.navigation",
+      "artifact": "navigation-common",
+      "version": "2.10.0",
+      "library": "NAVIGATION",
+      "tvos": {
+        "advertised": [
+          "tvos_arm64",
+          "tvos_simulator_arm64"
+        ],
+        "usable": [
+          "tvos_arm64",
+          "tvos_simulator_arm64"
+        ]
+      },
+      "forkOnCentral": false
+    },
+    {
+      "group": "org.jetbrains.androidx.navigation",
+      "artifact": "navigation-runtime",
+      "version": "2.10.0",
+      "library": "NAVIGATION",
+      "tvos": {
+        "advertised": [
+          "tvos_arm64",
+          "tvos_simulator_arm64"
+        ],
+        "usable": [
+          "tvos_arm64",
+          "tvos_simulator_arm64"
+        ]
+      },
+      "forkOnCentral": false
+    },
+    {
+      "group": "org.jetbrains.androidx.navigation3",
+      "artifact": "navigation3-ui",
+      "version": "1.2.0",
+      "library": "NAVIGATION_3",
+      "tvos": {
+        "advertised": [],
+        "usable": []
+      },
+      "forkOnCentral": false
+    }
+  ]
+}

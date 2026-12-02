@@ -1,11 +1,12 @@
 #!/bin/bash
 
-## Publishes the tvOS fork's Compose Multiplatform artifacts to mavenLocal under the
+## Publishes the tvOS fork's Compose Multiplatform artifacts to mavenLocal, or to the plain
+## Maven repository directory given by --repo, under the
 ## ch.netplus.tv.* coordinate root (see JetBrainsPublication.coordinateRoot /
 ## `-Ppublication.coordinateRoot`), so a redirect-consuming project can resolve them.
 ##
 ## Ledger-driven and per-module. Versions come ONLY from the release ledger
-## (compose-tvos-redirect/tools/release/release-ledger/<version>.json, `--ledger` or
+## (scripts/release-ledger/<version>.json, written by scripts/ledger.py; `--ledger` or
 ## $TVOS_LEDGER); nothing here types a version. The module set comes from
 ## scripts/publish_set.py (ledger artifacts with no usable upstream tvOS klibs, minus those
 ## whose ch.netplus.tv twin is already on Central, minus its NEVER_PUBLISH list), and each
@@ -20,9 +21,11 @@
 ##   publish-tvos-fork.sh [--ledger <json>] [--only-group <org.jetbrains group>[,...]]
 ##                        [--modules <:path>[,<:path>...]] [--force-modules]
 ##                        [--include-tests] [--include-tooling-preview] [--ignore-central]
-##                        [--dry-run]
+##                        [--repo <dir>] [--dry-run] [-- <extra Gradle arguments>]
 ##   --modules must be a subset of the derived publish set; --force-modules overrides that
 ##   check (loudly). --dry-run prints the exact Gradle command and runs nothing.
+##   --repo publishes into that directory instead of ~/.m2 (it becomes maven.repo.local).
+##   Everything after `--` is appended to the Gradle command line, e.g. memory settings.
 
 set -e
 
@@ -33,6 +36,8 @@ LEDGER="${TVOS_LEDGER:-}"
 MODULES_OVERRIDE=""
 FORCE_MODULES=0
 DRY_RUN=0
+REPO_DIR=""
+EXTRA_GRADLE_ARGS=()
 PSET_ARGS=()
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -47,7 +52,10 @@ while [ $# -gt 0 ]; do
         --modules=*) MODULES_OVERRIDE="${1#--modules=}"; shift ;;
         --force-modules) FORCE_MODULES=1; shift ;;
         --include-tests|--include-tooling-preview|--ignore-central) PSET_ARGS+=("$1"); shift ;;
+        --repo) REPO_DIR="$2"; shift 2 ;;
+        --repo=*) REPO_DIR="${1#--repo=}"; shift ;;
         --dry-run) DRY_RUN=1; shift ;;
+        --) shift; EXTRA_GRADLE_ARGS=("$@"); break ;;
         -h|--help) sed -n '/^## Usage:/,/^$/p' "$0" | sed 's/^## \{0,1\}//'; exit 0 ;;
         *) echo "ERROR: unknown argument: $1" >&2; exit 2 ;;
     esac
@@ -55,7 +63,7 @@ done
 
 if [ -z "$LEDGER" ]; then
     echo "ERROR: no ledger. Pass --ledger <json> or export TVOS_LEDGER." >&2
-    echo "  (compose-tvos-redirect/tools/release/release-ledger/<version>.json)" >&2
+    echo "  (scripts/release-ledger/<version>.json)" >&2
     exit 1
 fi
 if [ ! -f "$LEDGER" ]; then
@@ -154,9 +162,15 @@ GRADLE_CMD=(./gradlew -p mpp "${TASKS[@]}" --no-configuration-cache
     "-Pcompose.platforms=$PLATFORMS"
     -Pjetbrains.publication.libraries="$PUBLISH_LIBRARIES"
     "${VERSION_PROPS[@]}")
+if [ -n "$REPO_DIR" ]; then
+    mkdir -p "$REPO_DIR"
+    REPO_DIR="$(cd "$REPO_DIR" && pwd)"
+    GRADLE_CMD+=("-Dmaven.repo.local=$REPO_DIR")
+fi
+GRADLE_CMD+=(${EXTRA_GRADLE_ARGS[@]+"${EXTRA_GRADLE_ARGS[@]}"})
 
 echo
-echo "About to publish to mavenLocal with:"
+echo "About to publish to ${REPO_DIR:-mavenLocal} with:"
 echo "  ledger         = $LEDGER_FILE (CMP $LEDGER_CMP_VERSION, Kotlin $LEDGER_KOTLIN)"
 echo "  coordinateRoot = $COORDINATE_ROOT"
 echo "  platforms      = $PLATFORMS"

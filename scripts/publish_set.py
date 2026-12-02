@@ -49,7 +49,8 @@ UPSTREAM_LIBRARIES = ("LIFECYCLE", "NAVIGATION_EVENT", "SAVEDSTATE", "WINDOW")
 # Artifacts the fork never republishes, keyed (group, artifact) -> flag that re-enables them
 # (None = no override). ui-test/ui-test-junit4 are test harnesses a tvOS app never ships;
 # ui-tooling and ui-tooling-data are JVM_BASED-only in JetBrainsPublication and have no tvOS
-# variant to add; ui-tooling-preview is an annotation-only module that is not required by any
+# variant to add, and neither has the JVM-only desktop umbrella; ui-tooling-preview is an
+# annotation-only module that is not required by any
 # tvOS consumer unless a downstream module explicitly needs the ch.netplus.tv twin.
 NEVER_PUBLISH = {
     ("org.jetbrains.compose.ui", "ui-test"): "--include-tests",
@@ -57,6 +58,7 @@ NEVER_PUBLISH = {
     ("org.jetbrains.compose.ui", "ui-tooling"): None,
     ("org.jetbrains.compose.ui", "ui-tooling-data"): None,
     ("org.jetbrains.compose.ui", "ui-tooling-preview"): "--include-tooling-preview",
+    ("org.jetbrains.compose.desktop", "desktop"): None,
 }
 
 JB_COMPOSE_PREFIX = "org.jetbrains.compose."
