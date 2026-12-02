@@ -86,37 +86,6 @@ class CentralTests(unittest.TestCase):
             self.assertIn('manual only', result.stderr)
 
 
-class ReposiliteTests(unittest.TestCase):
-    def test_reposilite_refuses_ci(self):
-        import os
-        for variable in ('CI', 'GITHUB_ACTIONS'):
-            result = subprocess.run(['bash', str(SCRIPTS / 'publish-tvos-fork-reposilite.sh'), '--local-only', '--dry-run'],
-                                    env=dict(os.environ, **{variable: 'true'}), capture_output=True, text=True)
-            self.assertNotEqual(result.returncode, 0)
-            self.assertIn('manual only', result.stderr)
-
-    def test_dry_run_needs_no_credentials_and_makes_no_network_calls(self):
-        import os
-        with tempfile.TemporaryDirectory() as tmp:
-            tmp = Path(tmp)
-            (tmp / 'bin').mkdir()
-            java = tmp / 'bin/java'
-            java.write_text('#!/bin/sh\necho \'openjdk version "21"\' >&2\n')
-            java.chmod(0o755)
-            curl = tmp / 'bin/curl'
-            curl.write_text('#!/bin/sh\necho UNEXPECTED_NETWORK >&2\nexit 99\n')
-            curl.chmod(0o755)
-            env = {k: v for k, v in os.environ.items() if not k.startswith('REPOSILITE_')}
-            env.update(ANDROIDX_JDK21=str(tmp), JAVA_HOME=str(tmp), DEV_SUFFIX='-dev.20260910.123.1', TVOS_MAVEN_LOCAL=str(tmp / 'ci-maven'), PATH=str(tmp / 'bin') + ':' + env['PATH'])
-            result = subprocess.run(['bash', str(SCRIPTS / 'publish-tvos-fork-reposilite.sh'), '--local-only', '--dry-run'], env=env, capture_output=True, text=True)
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertNotIn('UNEXPECTED_NETWORK', result.stderr)
-            self.assertNotIn('publishComposeJbToRemote', result.stdout)
-            self.assertIn('-dev.20260910.123.1', result.stdout)
-            self.assertIn('-Dmaven.repo.local=' + str(tmp / 'ci-maven'), result.stdout)
-            self.assertIn('--repo-root ' + str(tmp / 'ci-maven'), result.stdout)
-
-
 class PublishSetTests(unittest.TestCase):
     def ledger(self, tmp, extra_library):
         libs = {k: {'jetbrainsVersion': v} for k, v in (

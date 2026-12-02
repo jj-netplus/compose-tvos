@@ -1,36 +1,7 @@
 # Releasing the tvOS core fork
 
-Both Reposilite and Maven Central are manual-only. There is no publishing workflow
+Maven Central publishing is manual-only. There is no publishing workflow
 or self-hosted runner. Ordinary PR checks continue on free GitHub-hosted runners.
-
-## Reposilite: run locally
-
-Use macOS with Xcode and JDK 21. Base library versions are in `scripts/tvos-versions.sh`.
-Choose a new dev suffix for each upload; existing remote versions cannot be overwritten.
-
-```bash
-export JAVA_HOME=/path/to/jdk-21/Contents/Home
-export ANDROIDX_JDK21="$JAVA_HOME"
-export DEV_SUFFIX=-dev.20260910.1 # example: choose an unused suffix
-bash scripts/publish-tvos-fork-reposilite.sh --local-only --dry-run
-bash scripts/publish-tvos-fork-reposilite.sh --local-only
-```
-
-The first command only prints the plan. The second builds both tvOS targets and audits
-the dependency closure, without credentials or uploads. For an actual upload:
-
-```bash
-set -a
-source "$HOME/.config/tvos-reposilite.env"
-set +a
-bash scripts/publish-tvos-fork-reposilite.sh
-```
-
-The credentials file supplies `REPOSILITE_URL`, `REPOSILITE_USER`, and `REPOSILITE_TOKEN`.
-The upload command checks version availability, builds, audits, uploads, and verifies
-remote metadata. When `DEV_SUFFIX` is omitted, it selects an unused dated suffix.
-Audit warnings remain visible and do not prove matching stable dependencies exist.
-The script rejects CI execution. Your existing local credentials stay on your Mac.
 
 ## Maven Central: manual, explicit versions
 
@@ -97,7 +68,7 @@ Source documentation: [Sonatype Publisher API](https://central.sonatype.org/publ
 
 ```bash
 python3 -m unittest discover -s scripts/tests -v
-bash -n scripts/release-central.sh scripts/stage-central-bundle.sh scripts/publish-tvos-fork-reposilite.sh
+bash -n scripts/release-central.sh scripts/stage-central-bundle.sh
 ```
 
 Remote credentials, GitHub environment configuration and live publication are not exercised

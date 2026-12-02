@@ -13,9 +13,6 @@ artifacts, in three stages: mavenLocal (fast, local, safe to repeat), the closur
 
 See `docs/tvos-releasing.md` for the operator instructions.
 
-- Reposilite: run `scripts/publish-tvos-fork-reposilite.sh` manually on your Mac.
-  It rejects CI. `--local-only` builds and audits without credentials or uploads;
-  `--dry-run` prints an offline plan. No GitHub publishing workflow or runner is used.
 - Maven Central: `scripts/release-central.sh --ledger FILE --plugin-version VERSION`
   is manual only and rejects CI. Explicit ledger versions are mandatory. It stages a signed
   bundle, runs strict bundle validation and the consumer probe, and uploads only with
@@ -115,7 +112,7 @@ set —
 - A `-Pjetbrains.publication.version.<LIB>=<version>` property for EVERY library in the
   ledger, read from the ledger by `scripts/publish_set.py` (no hand-typed pins anywhere).
 
-The stable publish set is selected per module from the ledger and the projects available in this checkout. The Reposilite development script retains its separate group-based flow.
+The stable publish set is selected per module from the ledger and the projects available in this checkout.
 
 **The stability-gate behavior.** `JetBrainsVerifyDependencyVersionsTask` (AndroidX's
 "a beta artifact may not depend on an alpha artifact" rule) fails by default here, because
@@ -237,106 +234,6 @@ end-to-end success of this exact script in a genuinely cold configuration-cache 
 treat it as validated for the unsigned dry-run path. A real signed run (with
 `PUBLISH_SIGNING_KEY`/`PUBLISH_SIGNING_PASSWORD` set) still has not been exercised end-to-end
 and should get its own clean-session run before being trusted for an actual Central upload.
-
-# Reposilite dev builds (`scripts/publish-tvos-fork-reposilite.sh`)
-
-Use this when a consumer project needs to compile against the CURRENT state of this tree
-without a Maven Central release: pre-release verification, a bisect, or handing a colleague a
-build. It is not a release path. Central releases still go through Stage 3.
-
-**Version scheme.** Each artifact keeps its exact JetBrains version identity and gains a build
-qualifier: `<pinned version>-dev.<YYYYMMDD>.<n>`, e.g. `1.12.0-dev.20260907.1`. Keeping the
-JetBrains prefix means the coordinate still says what the artifact IS, and the qualifier says
-it is a build rather than a release. Dev versions are IMMUTABLE: never republish an existing
-one (Reposilite release repos answer 409 on redeploy, and consumers cache what they got).
-When `DEV_SUFFIX` is unset the script picks the version for you: it HEADs
-`<REPOSILITE_URL>/ch/netplus/tv/compose/ui/ui/<COMPOSE version>-dev.<date>.<N>/ui-<...>.pom`
-for N in 1..50 and takes the first N that answers 404, printing the choice. When `DEV_SUFFIX`
-IS set explicitly and that version is already on the server, the script aborts immediately,
-before the (long) build, instead of letting the 409 surface at upload time.
-
-**Known closure gap.** Twelve tvOS dependency edges of the current pins point at
-`org.jetbrains.androidx` coordinates whose `ch.netplus.tv` twins are not on Central at those
-versions: `lifecycle-runtime-compose:2.9.6`, `savedstate:1.4.0` and `savedstate-compose:1.3.6`
-(the released twins are lifecycle `2.11.0` and savedstate `1.5.0-alpha01`). The audit reports
-them as `WARN` when another local version exists, and as `FAIL` otherwise. A clean CI
-repository can therefore expose gaps hidden by a developer’s Maven cache. Publish matching
-twin versions before a Central release; keep the shipped manifest’s `mappings` empty.
-
-**Pins.** The seven `VERSION_<LIB>` stamps and the `LIBRARIES` list live in
-`scripts/tvos-versions.sh`, sourced by the Reposilite development script. These development
-pins are separate from the manual Central release ledger.
-
-**Environment.**
-
-- `REPOSILITE_URL` (required): the full repository URL, e.g. `https://maven.example.com/releases`.
-  `http://` URLs are accepted (Gradle's insecure-protocol opt-in is applied automatically for
-  them), but sending a token over plain HTTP is only acceptable on a trusted LAN.
-- `REPOSILITE_USER` (required).
-- `REPOSILITE_TOKEN` (required, never echoed). Passed to Gradle through `MAVEN_URL` /
-  `MAVEN_USERNAME` / `MAVEN_PASSWORD`, which `MavenUploadHelper.kt` reads directly, and to
-  every `curl` call through a `--config -` document on stdin, so it never reaches a command
-  line or `ps` output.
-- `DEV_SUFFIX` (optional). Unset: the first free `-dev.$(date +%Y%m%d).<N>` is probed and
-  chosen. Set: used verbatim, with a collision check that aborts before the build.
-
-**Flags.** `--dry-run` prints the Gradle command lines and exits without network calls or
-credentials. `--local-only` builds and audits locally without uploading. It cannot be combined
-with `--skip-local-audit`.
-`--skip-local-audit` skips the mavenLocal rehearsal plus closure audit (the audit is otherwise
-run and a non-zero result aborts before anything is uploaded). `--no-suffix` publishes the
-exact pinned versions and is refused off a `release-*-tvos*` or `tvos-main` branch.
-
-Signing is never applied: the script unsets `SIGNING_KEY`/`SIGNING_PASSWORD` **and** passes an
-empty `-Ppublish.signing.key`, because `MavenUploadHelper.kt` prefers the Gradle property over
-the environment variable, so without the empty property a `publish.signing.key` left in
-`~/.gradle/gradle.properties` would sign a dev publish. The signing plugin is only applied when
-the resolved key is non-blank.
-
-After the upload the script verifies one representative module per library (compose `runtime`,
-`material3`, `adaptive`, `navigation-runtime`, `navigation3-ui`, `window-core`, `tv-material`),
-fetching both the `.pom` and the `.module`, and fails on the first miss naming the library.
-
-The upload target is the `publishComposeJbToRemote` task (`mpp/build.gradle.kts`), which
-targets the `Remote` named repository that only exists when `publish.maven.url`/`MAVEN_URL` is
-set.
-
-**Consumer snippet** (also printed by the script on success):
-
-```kotlin
-maven {
-    name = "tvosDev"
-    url = uri("https://maven.example.com/releases")
-    credentials(PasswordCredentials::class)
-    content { includeGroupByRegex("ch\\.netplus\\.tv.*") }
-}
-```
-
-Gradle reads the `tvosDev` credentials from `tvosDevUsername` / `tvosDevPassword` in
-`~/.gradle/gradle.properties` (or `ORG_GRADLE_PROJECT_tvosDevUsername` /
-`ORG_GRADLE_PROJECT_tvosDevPassword` in the environment); the repository requires credentials
-for reads as well as publishing.
-
-```kotlin
-composeTvos {
-    manifestUrl.set("")
-    versionMappings.put("org.jetbrains.compose:1.12.0", "1.12.0-dev.20260907.1")
-    // ... one entry per library group, printed by the script with the real versions
-}
-```
-
-To always resolve the newest dated build instead of a fixed one, use a dynamic mapping value
-such as `1.12.0-dev.+` (the plugin passes the value verbatim to Gradle). Gradle caches dynamic
-versions for 24 hours unless `resolutionStrategy.cacheDynamicVersionsFor(0, "seconds")` is set.
-
-Keep `mavenCentral()` in the consumer's repository list: the fork's artifacts depend on
-upstream Kotlin, kotlinx and androidx coordinates that only Central serves.
-
-**Manifest rule.** The shipped version-mapping manifest keeps `mappings: {}`. Dev versions are
-per-machine, throwaway coordinates; publishing them in the manifest would point every consumer
-of the plugin at a build that may not exist tomorrow. Dev mappings belong in the consuming
-project's own `composeTvos { versionMappings }` block, or are disabled entirely with
-`manifestUrl.set("")`.
 
 # Post-rebase note
 

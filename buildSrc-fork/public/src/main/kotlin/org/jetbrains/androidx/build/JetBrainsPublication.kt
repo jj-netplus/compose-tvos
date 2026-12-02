@@ -57,8 +57,8 @@ object JetBrainsPublication {
         ":navigation:navigation-runtime",
     )
 
-    // Dev publications append this to the exact JetBrains version, e.g. 1.12.0-dev.20260923.1
-    // (see scripts/publish-tvos-fork-reposilite.sh). Upstream artifacts never carry it.
+    // Dev publications append this to the exact JetBrains version, e.g. 1.13.0-dev.20261202.1.
+    // Upstream artifacts never carry it.
     private val DEV_SUFFIX = Regex("""-dev\.\d{8}\.\d+$""")
 
     /** Whether [projectPath] resolves to upstream's org.jetbrains artifact instead of a fork one. */
