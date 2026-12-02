@@ -206,35 +206,10 @@ class ComposeTvosFunctionalTest {
     }
 
     @Test
-    fun `androidx tv-material is redirected to the fork by default with zero consumer config`(
-        @TempDir projectDir: File
-    ) {
-        // Task: default explicit-target group redirect. androidx.tv has no org.jetbrains
-        // substring, so it can't be covered by ComposeModules.ALL + mapGroupId's prefix
-        // replace -- it's covered instead by ComposeModules.EXPLICIT_GROUP_TARGETS, merged
-        // into the default group mappings. No composeTvosConfig block / additionalGroups
-        // entry is declared here, proving this works out of the box for consumers.
-        writeConsumerProject(
-            projectDir,
-            dependency = "androidx.tv:tv-material:$COMPOSE_VERSION"
-        )
-
-        val result = runResolve(projectDir, target = "tvosArm64")
-
-        val resolved = result.resolvedLines()
-        val umbrella = resolved.single { it.contains("androidx.tv:tv-material:$COMPOSE_VERSION ") }
-        assertContains(umbrella, "-injected", message = "umbrella must be selected through an injected variant: $umbrella")
-        assertTrue(
-            resolved.any { it.contains("ch.netplus.tv.androidx.tv:tv-material-tvosarm64:$COMPOSE_VERSION") },
-            "graph must contain the fork platform module for the default androidx.tv redirect; got:\n${resolved.joinToString("\n")}"
-        )
-    }
-
-    @Test
     fun `io insert-koin koin-core is redirected to the fork by default with zero consumer config`(
         @TempDir projectDir: File
     ) {
-        // Default explicit-target group redirect, same shape as androidx.tv: io.insert-koin has
+        // Default explicit-target group redirect: io.insert-koin has
         // no org.jetbrains substring, so it can't be covered by ComposeModules.ALL + mapGroupId's
         // prefix replace -- it's covered instead by ComposeModules.EXPLICIT_GROUP_TARGETS, merged
         // into the default group mappings. No composeTvosConfig block / additionalGroups entry is
@@ -1158,18 +1133,6 @@ class ComposeTvosFunctionalTest {
                 // Fork umbrella + platform modules discovered by the plugin.
                 publishUmbrellaWithPlatforms(
                     "ch.netplus.tv.androidx.lifecycle", "lifecycle-runtime", COMPOSE_VERSION,
-                    listOf(FixtureNativeTarget.TVOS_ARM64, FixtureNativeTarget.TVOS_SIMULATOR_ARM64)
-                )
-                // Default explicit-target group redirect: androidx.tv -> ch.netplus.tv.androidx.tv,
-                // covered by ComposeModules.EXPLICIT_GROUP_TARGETS (not ALL + mapGroupId, since
-                // androidx.tv has no org.jetbrains substring). Upstream umbrella: iOS only.
-                publishUmbrellaWithPlatforms(
-                    "androidx.tv", "tv-material", COMPOSE_VERSION,
-                    listOf(FixtureNativeTarget.IOS_ARM64)
-                )
-                // Fork umbrella + platform modules discovered by the plugin.
-                publishUmbrellaWithPlatforms(
-                    "ch.netplus.tv.androidx.tv", "tv-material", COMPOSE_VERSION,
                     listOf(FixtureNativeTarget.TVOS_ARM64, FixtureNativeTarget.TVOS_SIMULATOR_ARM64)
                 )
                 // Default explicit-target group redirect: io.insert-koin -> ch.netplus.tv.koin,

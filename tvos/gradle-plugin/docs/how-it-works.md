@@ -168,7 +168,7 @@ composeTvos {
     manifestUrl.set("https://raw.githubusercontent.com/jj-netplus/compose-tvos/main/manifest/compose-tvos-versions.json")
 
     // Add additional library groups to redirect.
-    // (androidx.tv, io.insert-koin and io.coil-kt.coil3 are already defaults)
+    // (io.insert-koin and io.coil-kt.coil3 are already defaults)
     additionalGroups.put("io.insert-koin", "ch.netplus.tv.koin")
 
     // Add specific artifact mappings.

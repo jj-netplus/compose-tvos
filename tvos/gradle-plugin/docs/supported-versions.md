@@ -34,11 +34,9 @@ whenever a tvOS Kotlin target requests them ("covered" means: the plugin will lo
 - `org.jetbrains.androidx.navigationevent`
 - `org.jetbrains.androidx.navigation3` (including `navigation3-ui`)
 
-Three third-party groups are redirected by default as well (a consumer's
+Two third-party groups are redirected by default as well (a consumer's
 own `additionalGroups` can still override them):
 
-- `androidx.tv` (`tv-material`) → `ch.netplus.tv.androidx.tv` — the fork's Compose Multiplatform
-  port of Android TV's `tv-material`
 - `io.insert-koin` → `ch.netplus.tv.koin` — only the modules upstream Koin does not ship tvOS
   klibs for (`koin-compose`, `koin-compose-viewmodel`); `koin-core`/`koin-core-viewmodel` are
   official-first and stay on the stock artifact
@@ -72,7 +70,6 @@ with tvOS `klib`s added. Versions currently published (verify against the
 | `compose.material3.adaptive` (`adaptive`, `adaptive-layout`, `adaptive-navigation`, `adaptive-navigation3`) | `1.3.0-beta02` |
 | `material3-adaptive-navigation-suite` | `1.12.0-alpha03` |
 | `androidx.window.window-core` (transitive dependency of `material3.adaptive`) | `1.6.0-alpha02` |
-| `androidx.tv` (`tv-material`) | `1.1.0-alpha01` |
 | `koin` (`koin-compose`, `koin-compose-viewmodel`) | `4.2.2` |
 | `coil3` (see [Requirements](#requirements) — needs Kotlin 2.4.x) | `3.6.1` |
 

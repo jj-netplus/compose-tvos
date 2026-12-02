@@ -37,8 +37,6 @@ TVOS_TARGETS = ("tvos_arm64", "tvos_simulator_arm64")
 PUBLICATION_KT = os.path.join(
     "buildSrc-fork", "public", "src", "main", "kotlin", "org", "jetbrains", "androidx", "build",
     "JetBrainsPublication.kt")
-# Registered in the build but not a JetBrains library: published from its own version pin.
-NON_LEDGER_LIBRARIES = ("TV_MATERIAL",)
 USER_AGENT = "compose-tvos-ledger"
 
 
@@ -133,7 +131,7 @@ def tvos_state(group, artifact, version):
 
 def build(cmp_version, kotlin, versions, repo_root, log=sys.stderr):
     components = registered_components(repo_root)
-    keys = [k for k in dict.fromkeys(k for k, _ in components) if k not in NON_LEDGER_LIBRARIES]
+    keys = list(dict.fromkeys(k for k, _ in components))
     missing = [k for k in keys if k not in versions]
     if missing:
         die("no version given for: %s" % ", ".join(missing))
@@ -142,8 +140,6 @@ def build(cmp_version, kotlin, versions, repo_root, log=sys.stderr):
         die("not a library this build registers: %s" % ", ".join(unknown))
     artifacts = []
     for key, path in components:
-        if key in NON_LEDGER_LIBRARIES:
-            continue
         version = versions[key]
         group, artifact = coordinates_for(path, UPSTREAM_ROOT)
         published, advertised, usable = tvos_state(group, artifact, version)

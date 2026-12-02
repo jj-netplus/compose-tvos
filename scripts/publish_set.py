@@ -36,10 +36,6 @@ PUBLICATION_KT = os.path.join(
     "buildSrc-fork", "public", "src", "main", "kotlin", "org", "jetbrains", "androidx", "build",
     "JetBrainsPublication.kt")
 
-# Registered in the build but not a JetBrains library: androidx.tv is not in the ledger and not
-# passed; nothing in the publish set depends on it.
-NON_LEDGER_LIBRARIES = ("TV_MATERIAL",)
-
 # Ledger libraries the fork leaves to upstream: their tvOS artifacts are consumed by Maven
 # coordinate (org.jetbrains lifecycle/savedstate/window-core),
 # so the build registers no key for them. Skipped with an info line instead of refused.
@@ -146,11 +142,10 @@ def resolve_project(repo_root, real_projects, stub_projects, group, artifact):
 def derive(ledger, args, repo_root):
     libs = ledger.get("libraries") or {}
     registered, upstream_modules = load_publication_registry(repo_root)
-    required = [k for k in registered if k not in NON_LEDGER_LIBRARIES]
-    missing = [k for k in required if not (libs.get(k) or {}).get("jetbrainsVersion")]
+    missing = [k for k in registered if not (libs.get(k) or {}).get("jetbrainsVersion")]
     if missing:
         die("ledger %s has no jetbrainsVersion for: %s" % (args.ledger, ", ".join(missing)))
-    versions = {k: libs[k]["jetbrainsVersion"] for k in required}
+    versions = {k: libs[k]["jetbrainsVersion"] for k in registered}
     left_upstream = sorted(k for k in libs if k in UPSTREAM_LIBRARIES and k not in versions)
     for k in sorted(libs):
         if k not in versions and k not in left_upstream:

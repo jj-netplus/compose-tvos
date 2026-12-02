@@ -783,16 +783,14 @@ object ComposeModules {
     /**
      * Default group redirects whose target is NOT derived via [TvosArtifactMapping.mapGroupId]'s
      * `org.jetbrains` -> `ch.netplus.tv` prefix replace, because the source group isn't rooted at
-     * `org.jetbrains` in the first place. `androidx.tv` is a Google coordinate, so its fork
-     * target is a prepend (`androidx.tv` -> `ch.netplus.tv.androidx.tv`), not a replace -- these
-     * entries are merged into the final group-mapping table as explicit, literal targets.
+     * `org.jetbrains` in the first place. These entries are merged into the final group-mapping
+     * table as explicit, literal targets.
      *
-     * `io.insert-koin` (Koin) and `io.coil-kt.coil3` (Coil) are third-party coordinates with the
-     * same shape: neither is rooted at `org.jetbrains`, so each gets its own explicit, literal
-     * fork target (`io.insert-koin` -> `ch.netplus.tv.koin`, `io.coil-kt.coil3` -> `ch.netplus.tv.coil3`).
+     * `io.insert-koin` (Koin) and `io.coil-kt.coil3` (Coil) are third-party coordinates: neither
+     * is rooted at `org.jetbrains`, so each gets its own explicit, literal fork target
+     * (`io.insert-koin` -> `ch.netplus.tv.koin`, `io.coil-kt.coil3` -> `ch.netplus.tv.coil3`).
      */
     val EXPLICIT_GROUP_TARGETS = mapOf(
-        "androidx.tv" to "ch.netplus.tv.androidx.tv",
         "io.insert-koin" to "ch.netplus.tv.koin",
         "io.coil-kt.coil3" to "ch.netplus.tv.coil3"
     )

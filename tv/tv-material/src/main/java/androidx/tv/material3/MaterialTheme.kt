@@ -77,7 +77,10 @@ fun MaterialTheme(
 object MaterialTheme {
     /** Retrieves the current [ColorScheme] at the call site's position in the hierarchy. */
     val colorScheme: ColorScheme
-        @Composable @ReadOnlyComposable get() = LocalColorScheme.current
+        @Composable
+        @ReadOnlyComposable
+        @SuppressWarnings("HiddenTypeParameter", "UnavailableSymbol")
+        get() = LocalColorScheme.current
 
     /** Retrieves the current [Typography] at the call site's position in the hierarchy. */
     val typography: Typography

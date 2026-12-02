@@ -45,8 +45,8 @@ Consequence for the fork: ALL tvOS wiring lives in fork-mode files — `build-fo
 `settings-fork.gradle`, `buildSrc-fork/` — plus the handful of JetBrains-owned `build.gradle` files
 that have no `build-fork` counterpart and were deliberately NOT reset by #3265
 (`compose/ui/ui-uikit`, `compose/ui/ui-skiko`, `compose/ui/ui-backhandler`, `compose/desktop/**`).
-Fork-only modules follow the same split: `window/window-core/build-fork.gradle` and
-`tv/tv-material/build-fork.gradle` carry the fork wiring, their `build.gradle` is upstream's AOSP file.
+Fork-only modules follow the same split: `window/window-core/build-fork.gradle` carries the fork
+wiring, its `build.gradle` is upstream's AOSP file.
 `settings.gradle` (AOSP mode) must equal upstream's. Never add tvOS wiring to a reset `build.gradle`:
 it is dead in fork mode and guarantees a conflict on the next rebase. `demo-tvos` and
 `compose/mpp/demo` use `build.gradle.kts`, which fork mode picks up via the fallback list above.
@@ -142,8 +142,8 @@ the deletion and keeping the tvOS wiring in `build.gradle` only.
 
 Watch for upstream REMOVING includes from `settings-fork.gradle`:
 - #3314 ("Remove AOSP Android projects") deleted the `mpp/stub-project` block incl. `:window:window-core`;
-  the fork re-adds the real `includeProject(":window:window-core")` (+ samples stub) and `:tv:tv-material`
-  because it fork-builds them.
+  the fork re-adds the real `includeProject(":window:window-core")` (+ samples stub) because it
+  fork-builds it.
 - #3357 ("Remove lifecycle, savedstate, navigationevent", 2026-08-31) removed every `:lifecycle:*`,
   `:savedstate:*` and `:navigationevent:*` include and their publication groups. The fork FOLLOWS
   upstream here (do not re-add them): `org.jetbrains.androidx.lifecycle:*:2.11.0`, `androidx.savedstate:*`

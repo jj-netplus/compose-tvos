@@ -1185,11 +1185,6 @@ class ComposeModulesTest {
     }
 
     @Test
-    fun `EXPLICIT_GROUP_TARGETS maps androidx_tv to the fork's dev_sajidali androidx_tv group`() {
-        assertEquals("ch.netplus.tv.androidx.tv", ComposeModules.EXPLICIT_GROUP_TARGETS["androidx.tv"])
-    }
-
-    @Test
     fun `EXPLICIT_GROUP_TARGETS maps io_insert-koin to the fork's dev_sajidali koin group`() {
         assertEquals("ch.netplus.tv.koin", ComposeModules.EXPLICIT_GROUP_TARGETS["io.insert-koin"])
     }
@@ -1200,23 +1195,9 @@ class ComposeModulesTest {
     }
 
     @Test
-    fun `the default group mappings built the same way the settings plugin builds them contain androidx_tv`() {
-        // Mirrors ComposeTvosRedirectSettingsPlugin's group-mapping construction order:
-        // org.jetbrains defaults -> androidx.tv explicit default -> consumer additionalGroups
-        // (empty here), proving the merged default table -- not just the standalone constant --
-        // carries the new mapping.
-        val groupMappings = mutableMapOf<String, String>()
-        ComposeModules.ALL.forEach { group -> groupMappings[group] = TvosArtifactMapping.mapGroupId(group) }
-        groupMappings.putAll(ComposeModules.EXPLICIT_GROUP_TARGETS)
-        groupMappings.putAll(emptyMap())
-
-        assertEquals("ch.netplus.tv.androidx.tv", groupMappings["androidx.tv"])
-    }
-
-    @Test
     fun `the default group mappings built the same way the settings plugin builds them contain io_insert-koin and io_coil-kt_coil3`() {
         // Mirrors ComposeTvosRedirectSettingsPlugin's group-mapping construction order:
-        // org.jetbrains defaults -> explicit defaults (androidx.tv, koin, coil3) -> consumer
+        // org.jetbrains defaults -> explicit defaults (koin, coil3) -> consumer
         // additionalGroups (empty here), proving the merged default table -- not just the
         // standalone constant -- carries the new mappings.
         val groupMappings = mutableMapOf<String, String>()
