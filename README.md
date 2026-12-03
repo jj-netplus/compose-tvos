@@ -4,9 +4,8 @@ A fork of [JetBrains/compose-multiplatform-core](https://github.com/JetBrains/co
 that adds Apple tvOS (`tvosArm64`, `tvosSimulatorArm64`) to Compose Multiplatform, together
 with the Gradle settings plugin that makes a project use it.
 
-It continues the work of [Sajid Ali](https://github.com/sajidalidev), whose `dev.sajidali`
-fork stops at Compose Multiplatform 1.12.0. It is unofficial: not affiliated with or endorsed
-by JetBrains or Google.
+It continues the work of [Sajid Ali](https://github.com/sajidalidev): see [Credits](#credits).
+It is unofficial: not affiliated with or endorsed by JetBrains or Google.
 
 ## Status
 
@@ -33,18 +32,21 @@ under `ch.netplus.tv.*`; every other target keeps resolving the official artifac
 swaps the Compose Gradle plugin for the fork's build, which packages Compose Resources for
 tvOS.
 
-Versions follow upstream: `org.jetbrains.compose.foundation:foundation:1.13.0` gets its tvOS
-variant from `ch.netplus.tv.compose.foundation:foundation:1.13.0`. What JetBrains already
-ships for tvOS (runtime, lifecycle, savedstate, navigation-common and -runtime, window-core)
-is left alone.
+A project keeps requesting the JetBrains version. The fork publishes its build of it with a
+revision of its own as a fourth number, so a fix of the fork can be released between two
+upstream versions: `org.jetbrains.compose.foundation:foundation:1.13.0` gets its tvOS variant
+from `ch.netplus.tv.compose.foundation:foundation:1.13.0.1`. The plugin ships that table, and a
+newer revision comes with a newer plugin. What JetBrains already ships for tvOS (runtime,
+lifecycle, savedstate, navigation-common and -runtime, window-core) is left alone. The
+companions, which are upstream releases rebuilt with tvOS targets, keep the upstream version.
 
 | Published under `ch.netplus.tv` | Stands in for | Version |
 |---|---|---|
-| `compose.{ui,foundation,animation,material,material3}` | `org.jetbrains.compose.*` | 1.13.0 |
-| `compose.material3.adaptive` | `org.jetbrains.compose.material3.adaptive` | 1.4.0-alpha01 |
-| `androidx.navigation:navigation-compose` | `org.jetbrains.androidx.navigation` | 2.10.0 |
-| `androidx.navigation3:navigation3-ui` | `org.jetbrains.androidx.navigation3` | 1.2.0 |
-| `androidx.navigationevent:navigationevent-compose` | `org.jetbrains.androidx.navigationevent` | 1.1.0 |
+| `compose.{ui,foundation,animation,material,material3}` | `org.jetbrains.compose.*` 1.13.0 | 1.13.0.1 |
+| `compose.material3.adaptive` | `org.jetbrains.compose.material3.adaptive` 1.4.0-alpha01 | 1.4.0-alpha01.1 |
+| `androidx.navigation:navigation-compose` | `org.jetbrains.androidx.navigation` 2.10.0 | 2.10.0.1 |
+| `androidx.navigation3:navigation3-ui` | `org.jetbrains.androidx.navigation3` 1.2.0 | 1.2.0.1 |
+| `androidx.navigationevent:navigationevent-compose` | `org.jetbrains.androidx.navigationevent` 1.1.0 | 1.1.0.1 |
 | `compose.components:components-resources` | `org.jetbrains.compose.components` | 1.13.0 |
 | `coil3:*` | `io.coil-kt.coil3` | 3.6.3 |
 | `koin:koin-compose`, `koin-compose-viewmodel` | `io.insert-koin` | 4.2.2 |
@@ -87,6 +89,17 @@ tvos/build-all.sh --repo ~/compose-tvos-maven --ledger scripts/release-ledger/1.
 builds the core and every companion into a local Maven repository a project can resolve
 from. [docs/tvos-releasing.md](docs/tvos-releasing.md) is the full procedure, up to Maven
 Central.
+
+## Credits
+
+The tvOS port is the work of [Sajid Ali](https://github.com/sajidalidev): the tvOS scene stack,
+the Siri Remote input and its swipe momentum, the tvOS `actual`s, the settings plugin and the
+tvOS builds of the Compose Gradle plugin, Coil and Koin all come from his
+[compose-multiplatform-core fork](https://github.com/sajidalidev/compose-multiplatform-core)
+and its companion repositories, published under `dev.sajidali` up to Compose Multiplatform
+1.12.0. His commits keep his authorship in this repository's history. net+ picked the fork up
+from there: the move to 1.13.0, the `ch.netplus.tv` coordinates, and the changes its Apple TV
+app needed.
 
 ## License
 

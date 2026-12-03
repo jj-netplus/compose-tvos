@@ -3,14 +3,15 @@
 A Gradle settings plugin that adds tvOS (`tvosArm64`/`tvosSimulatorArm64`) support to JetBrains
 Compose Multiplatform projects, without JetBrains's own artifacts needing to support tvOS yet.
 
-Full documentation: https://sajidalidev.github.io/compose-tvos/
+Full documentation: the [docs](docs) folder. The plugin was written by
+[Sajid Ali](https://github.com/sajidalidev) as `dev.sajidali.compose-tvos`.
 
 ## Quickstart
 
 ```kotlin
 // settings.gradle.kts
 plugins {
-    id("ch.netplus.tv.compose-tvos") version "1.4.2"
+    id("ch.netplus.tv.compose-tvos") version "2.0.0"
 }
 ```
 
@@ -161,7 +162,7 @@ The plugin works out of the box with sensible defaults. Full optional configurat
 ```kotlin
 // settings.gradle.kts
 plugins {
-    id("ch.netplus.tv.compose-tvos") version "1.4.2"
+    id("ch.netplus.tv.compose-tvos") version "2.0.0"
 }
 
 composeTvos {
