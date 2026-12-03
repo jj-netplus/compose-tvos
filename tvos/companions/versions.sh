@@ -5,7 +5,7 @@ COMPOSE_MULTIPLATFORM_URL="https://github.com/JetBrains/compose-multiplatform.gi
 COMPOSE_MULTIPLATFORM_TAG="v1.13.0"
 
 COIL_URL="https://github.com/coil-kt/coil.git"
-COIL_TAG="3.6.1"
+COIL_TAG="3.6.3"
 COIL_MODULES=":coil :coil-core :coil-compose :coil-compose-core :coil-network-core :coil-network-ktor3 :coil-network-cache-control"
 
 KOIN_URL="https://github.com/InsertKoinIO/koin.git"

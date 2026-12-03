@@ -29,7 +29,7 @@ tag keeps that reviewable in one file and avoids three more forked repositories.
 
 ## Known pins
 
-- Coil 3.6.1 builds its libraries against Compose 1.13.0 but keeps the Compose Gradle plugin
+- Coil 3.6.3 builds its libraries against Compose 1.13.0 but keeps the Compose Gradle plugin
   at 1.12.0: its `buildSrc` uses a task the 1.13.0 plugin removed.
 - Koin 4.2.2 is built with Kotlin 2.3.20, which cannot read Compose 1.13 klibs. Its two
   Compose modules are compiled against the last `dev.sajidali` Compose 1.12.0 artifacts on

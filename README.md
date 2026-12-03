@@ -46,7 +46,7 @@ is left alone.
 | `androidx.navigation3:navigation3-ui` | `org.jetbrains.androidx.navigation3` | 1.2.0 |
 | `androidx.navigationevent:navigationevent-compose` | `org.jetbrains.androidx.navigationevent` | 1.1.0 |
 | `compose.components:components-resources` | `org.jetbrains.compose.components` | 1.13.0 |
-| `coil3:*` | `io.coil-kt.coil3` | 3.6.1 |
+| `coil3:*` | `io.coil-kt.coil3` | 3.6.3 |
 | `koin:koin-compose`, `koin-compose-viewmodel` | `io.insert-koin` | 4.2.2 |
 
 ## What the fork changes

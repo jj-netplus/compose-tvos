@@ -1,5 +1,5 @@
 diff --git a/build.gradle.kts b/build.gradle.kts
-index 045a1a37..671bc044 100644
+index 4ac88ed..b5de80d 100644
 --- a/build.gradle.kts
 +++ b/build.gradle.kts
 @@ -54,6 +54,8 @@ dependencies {
@@ -12,7 +12,7 @@ index 045a1a37..671bc044 100644
          mavenCentral()
      }
 diff --git a/buildSrc/src/main/kotlin/coil3/multiplatform.kt b/buildSrc/src/main/kotlin/coil3/multiplatform.kt
-index d4b91706..8d09e6d7 100644
+index d4b9170..8d09e6d 100644
 --- a/buildSrc/src/main/kotlin/coil3/multiplatform.kt
 +++ b/buildSrc/src/main/kotlin/coil3/multiplatform.kt
 @@ -89,6 +89,9 @@ fun Project.addAllMultiplatformTargets(
@@ -26,12 +26,12 @@ index d4b91706..8d09e6d7 100644
  
              if (enableNativeLinux) {
 diff --git a/buildSrc/src/main/kotlin/coil3/projects.kt b/buildSrc/src/main/kotlin/coil3/projects.kt
-index a8661862..e1305c00 100644
+index 547dea9..3df1a38 100644
 --- a/buildSrc/src/main/kotlin/coil3/projects.kt
 +++ b/buildSrc/src/main/kotlin/coil3/projects.kt
-@@ -8,10 +8,11 @@ import com.android.build.gradle.LibraryExtension
- import com.android.build.gradle.TestExtension
- import com.android.build.gradle.internal.dsl.BaseAppModuleExtension
+@@ -6,10 +6,11 @@ import com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryTarget
+ import com.android.build.api.dsl.LibraryExtension
+ import com.android.build.api.dsl.TestExtension
  import com.vanniktech.maven.publish.AndroidSingleVariantLibrary
 -import com.vanniktech.maven.publish.JavadocJar.Dokka
 +import com.vanniktech.maven.publish.JavadocJar.Empty
@@ -42,7 +42,7 @@ index a8661862..e1305c00 100644
  import org.gradle.api.tasks.testing.logging.TestExceptionFormat
  import org.gradle.kotlin.dsl.apply
  import org.gradle.kotlin.dsl.configure
-@@ -98,7 +99,7 @@ fun Project.androidLibrary(
+@@ -93,7 +94,7 @@ fun Project.androidLibrary(
          setupDokka()
          setupPublishing {
              val platform = if (project.plugins.hasPlugin("org.jetbrains.kotlin.multiplatform")) {
@@ -51,7 +51,7 @@ index a8661862..e1305c00 100644
              } else {
                  AndroidSingleVariantLibrary()
              }
-@@ -161,11 +162,19 @@ fun Project.multiplatformAndroidLibrary(
+@@ -152,11 +153,19 @@ fun Project.multiplatformAndroidLibrary(
          apply(plugin = "com.vanniktech.maven.publish.base")
          setupDokka()
          setupPublishing {
@@ -72,7 +72,7 @@ index a8661862..e1305c00 100644
  fun Project.setupPublishing(
      action: MavenPublishBaseExtension.() -> Unit = {},
  ) {
-@@ -175,6 +184,9 @@ fun Project.setupPublishing(
+@@ -166,6 +175,9 @@ fun Project.setupPublishing(
          signAllPublications()
          action()
      }
@@ -83,7 +83,7 @@ index a8661862..e1305c00 100644
  
  fun Project.setupDokka(
 diff --git a/coil-compose-core/build.gradle.kts b/coil-compose-core/build.gradle.kts
-index b961dbca..e0d7f21e 100644
+index b961dbc..e0d7f21 100644
 --- a/coil-compose-core/build.gradle.kts
 +++ b/coil-compose-core/build.gradle.kts
 @@ -20,6 +20,21 @@ kotlin {
@@ -109,16 +109,16 @@ index b961dbca..e0d7f21e 100644
          }
          commonTest {
 diff --git a/gradle.properties b/gradle.properties
-index 994669ca..636d933e 100644
+index 00a39ae..89624e1 100644
 --- a/gradle.properties
 +++ b/gradle.properties
-@@ -35,20 +35,20 @@ compileSdk=37
+@@ -32,20 +32,20 @@ compileSdk=37
  SONATYPE_HOST=DEFAULT
  RELEASE_SIGNING_ENABLED=true
  
 -GROUP=io.coil-kt.coil3
 +GROUP=ch.netplus.tv.coil3
- VERSION_NAME=3.6.1
+ VERSION_NAME=3.6.3
  
 -POM_DESCRIPTION=An image loading library for Android and Compose Multiplatform.
 +POM_DESCRIPTION=An image loading library for Android and Compose Multiplatform. tvOS-enabled build of coil-kt/coil (Apache-2.0)
@@ -142,7 +142,7 @@ index 994669ca..636d933e 100644
 +POM_DEVELOPER_ID=jj-netplus
 +POM_DEVELOPER_NAME=net+ TV
 diff --git a/gradle/libs.versions.toml b/gradle/libs.versions.toml
-index a0951bde..823754b9 100644
+index 8717208..859d93e 100644
 --- a/gradle/libs.versions.toml
 +++ b/gradle/libs.versions.toml
 @@ -7,8 +7,10 @@ androidx-tracing-perfetto = "1.0.1"
@@ -166,7 +166,7 @@ index a0951bde..823754b9 100644
 +gradlePlugin-jetbrainsCompose = { module = "org.jetbrains.compose:compose-gradle-plugin", version.ref = "jetbrains-compose-gradle-plugin" }
  gradlePlugin-kotlin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
  gradlePlugin-mavenPublish = "com.vanniktech:gradle-maven-publish-plugin:0.37.0"
- gradlePlugin-paparazzi = { module = "app.cash.paparazzi:paparazzi-gradle-plugin", version.ref = "paparazzi" }
+ gradlePlugin-paparazzi = { module = "com.eygraber:paparazzi-gradle-plugin", version.ref = "paparazzi" }
 @@ -68,12 +70,21 @@ coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-androi
  coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
  coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
@@ -190,7 +190,7 @@ index a0951bde..823754b9 100644
  google-material = "com.google.android.material:material:1.14.0"
  google-drawablepainter = "com.google.accompanist:accompanist-drawablepainter:0.37.3"
 diff --git a/settings.gradle.kts b/settings.gradle.kts
-index bee3f5b0..6110c41a 100644
+index bee3f5b..6110c41 100644
 --- a/settings.gradle.kts
 +++ b/settings.gradle.kts
 @@ -1,13 +1,28 @@
