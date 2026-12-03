@@ -63,12 +63,18 @@ object JetBrainsPublication {
     // Upstream artifacts never carry it.
     private val DEV_SUFFIX = Regex("""-dev\.\d{8}\.\d+$""")
 
+    // Release publications append the fork revision as a fourth number, e.g. 1.13.0.1 or
+    // 1.4.0-alpha01.1: a JetBrains version has three, so a fix of the fork can be published
+    // between two upstream releases. Upstream artifacts never carry it.
+    private val FORK_REVISION = Regex("""^(\d+\.\d+\.\d+(?:-[0-9A-Za-z]+)?)\.\d+$""")
+
     /** Whether [projectPath] resolves to upstream's org.jetbrains artifact instead of a fork one. */
     fun usesUpstreamArtifact(projectPath: String): Boolean =
         coordinateRoot != UPSTREAM_COORDINATE_ROOT && projectPath in upstreamTvosModules
 
     /** The upstream version a fork publication [version] was built from. */
-    fun upstreamVersionOf(version: String): String = version.replace(DEV_SUFFIX, "")
+    fun upstreamVersionOf(version: String): String =
+        version.replace(DEV_SUFFIX, "").replace(FORK_REVISION, "$1")
 
     // NOTE: this is a computed property (`get() = ...`), not a stored `val`, and must stay
     // that way. `coordinateRoot` above is set by JetBrainsAndroidXRootImplPlugin.apply() via

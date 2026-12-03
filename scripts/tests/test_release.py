@@ -3,6 +3,7 @@ import importlib.util
 import json
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -87,7 +88,7 @@ class CentralTests(unittest.TestCase):
 
 
 class PublishSetTests(unittest.TestCase):
-    def ledger(self, tmp, extra_library):
+    def ledger(self, tmp, extra_library, revision=0):
         libs = {k: {'jetbrainsVersion': v} for k, v in (
             ('COMPOSE', '1.12.0'), ('COMPOSE_MATERIAL3', '1.12.0-alpha03'),
             ('COMPOSE_MATERIAL3_ADAPTIVE', '1.3.0-beta02'), ('NAVIGATION', '2.10.0-alpha02'),
@@ -100,7 +101,8 @@ class PublishSetTests(unittest.TestCase):
              'library': extra_library, 'tvos': {'usable': ['tvosArm64'], 'advertised': ['tvosArm64']}},
         ]
         path = Path(tmp) / 'ledger.json'
-        path.write_text(json.dumps({'cmpVersion': '1.12.0', 'libraries': libs, 'artifacts': artifacts}))
+        path.write_text(json.dumps({'cmpVersion': '1.12.0', 'forkRevision': revision,
+                                    'libraries': libs, 'artifacts': artifacts}))
         return path
 
     def run_publish_set(self, ledger):
@@ -122,11 +124,49 @@ class PublishSetTests(unittest.TestCase):
             self.assertEqual(reasons['runtime'], 'upstream artifact (upstreamTvosModules)')
             self.assertEqual(out['publish'], [])
 
+    def test_fork_revision_is_published_and_upstream_versions_stay(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self.run_publish_set(self.ledger(tmp, 'WINDOW', revision=2))
+            self.assertEqual(result.returncode, 0, result.stderr)
+            out = json.loads(result.stdout)
+            self.assertEqual(out['versions']['COMPOSE'], '1.12.0')
+            self.assertEqual(out['forkVersions']['COMPOSE'], '1.12.0.2')
+            self.assertEqual(out['forkVersions']['COMPOSE_MATERIAL3'], '1.12.0-alpha03.2')
+            self.assertIn('-Pjetbrains.publication.version.COMPOSE=1.12.0.2', out['gradleVersionArgs'])
+
+    def test_no_fork_revision_publishes_the_upstream_version(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = json.loads(self.run_publish_set(self.ledger(tmp, 'WINDOW')).stdout)
+            self.assertIn('-Pjetbrains.publication.version.COMPOSE=1.12.0', out['gradleVersionArgs'])
+
     def test_unknown_ledger_library_is_refused(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = self.run_publish_set(self.ledger(tmp, 'FOO'))
             self.assertNotEqual(result.returncode, 0)
             self.assertIn('ledger library FOO is not a key this build registers', result.stderr)
+
+
+class VersionMappingTests(unittest.TestCase):
+    PLUGIN_TABLE = (SCRIPTS.parent / 'tvos' / 'gradle-plugin' / 'src' / 'main' / 'resources' /
+                    'ch' / 'netplus' / 'tv' / 'compose' / 'tvos' / 'fork-versions.json')
+
+    def test_only_groups_the_fork_builds_are_mapped(self):
+        sys.path.insert(0, str(SCRIPTS))
+        import ledger
+        table = ledger.version_mappings([{'forkRevision': 3, 'artifacts': [
+            {'group': 'org.jetbrains.compose.ui', 'artifact': 'ui', 'version': '1.13.0',
+             'tvos': {'usable': []}},
+            {'group': 'org.jetbrains.compose.runtime', 'artifact': 'runtime', 'version': '1.13.0',
+             'tvos': {'usable': ['tvosArm64']}},
+        ]}])
+        self.assertEqual(table['mappings'], {'org.jetbrains.compose.ui:1.13.0': '1.13.0.3'})
+
+    def test_plugin_table_matches_the_ledgers(self):
+        ledgers = sorted(str(p) for p in (SCRIPTS / 'release-ledger').glob('*.json'))
+        result = subprocess.run(
+            ['python3', str(SCRIPTS / 'ledger.py'), 'mappings', *ledgers,
+             '--out', str(self.PLUGIN_TABLE), '--check'], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
 
 
 POM = ('<project><name>n</name><description>d</description><url>u</url><licenses></licenses>'

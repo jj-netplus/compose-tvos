@@ -11,9 +11,12 @@ A release is six parts published under `ch.netplus.tv` on Maven Central:
 | Coil | coil-kt/coil + patch | `ch.netplus.tv.coil3:*` |
 | Koin | InsertKoinIO/koin + patch | `ch.netplus.tv.koin:koin-compose`, `koin-compose-viewmodel` |
 
-The fork modules carry the version of the upstream release they stand in for; the settings
-plugin has its own. Publishing is manual: no workflow uploads anything, and the two Central
-entry points refuse to run in CI. A published version can never be replaced or removed.
+The core modules carry the JetBrains version they stand in for plus the fork revision as a
+fourth number (1.13.0 revision 1 is 1.13.0.1); the companions carry the upstream version as it
+is, and the settings plugin has its own. Publishing is manual: no workflow uploads anything,
+and the two Central entry points refuse to run in CI. A published version can never be
+replaced or removed, which is what the revision is for: see
+[Releasing a fix of the fork](#releasing-a-fix-of-the-fork).
 
 Requirements: macOS, Xcode with the tvOS SDK, a JDK 21 in `JAVA_HOME`, Python 3, GnuPG with
 the release key in the local keyring.
@@ -34,7 +37,16 @@ python3 scripts/publish_set.py --ledger scripts/release-ledger/1.13.0.json
 ```
 
 `publish_set.py` prints what the core will publish: every artifact upstream has no usable
-tvOS variant for, minus the ones already on Central. Commit the ledger.
+tvOS variant for, minus the ones already on Central. `generate` starts the ledger at
+`forkRevision` 1 (`--revision` sets another).
+
+The settings plugin ships the table from JetBrains versions to fork versions. Regenerate it
+whenever a ledger is added or its revision moves, and commit both:
+
+```bash
+python3 scripts/ledger.py mappings scripts/release-ledger/*.json \
+  --out tvos/gradle-plugin/src/main/resources/ch/netplus/tv/compose/tvos/fork-versions.json
+```
 
 The companions are pinned in `tvos/companions/versions.sh`; see `tvos/README.md` to bump one.
 
@@ -93,6 +105,18 @@ resume polling with `python3 scripts/publish-central.py --deployment-id <id>`.
 
 After the release, `python3 scripts/ledger.py verify --update <ledger>` records the new
 `forkOnCentral` state; commit it and tag the release.
+
+## Releasing a fix of the fork
+
+A change of the fork between two upstream releases is published as the next revision:
+
+1. Raise `forkRevision` in the ledger of that release, regenerate the plugin's table (step 1)
+   and raise the plugin version in `tvos/gradle-plugin/gradle.properties`.
+2. `tvos/build-all.sh --only core,plugin` into a fresh repository, test a project against it,
+   then bundle and upload as above. The whole core is published again at the new revision,
+   so every module of one revision comes from one commit; the companions are not rebuilt.
+3. A project gets the fix by moving to the new plugin version. It keeps requesting the same
+   JetBrains version.
 
 ## Checks for release tooling changes
 

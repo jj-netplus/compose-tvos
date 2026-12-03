@@ -52,6 +52,20 @@ internal object VersionManifestLoader {
         isLenient = true
     }
 
+    private const val BUNDLED_MANIFEST = "fork-versions.json"
+
+    /**
+     * The mappings this plugin release ships: the fork publishes a JetBrains version plus its own
+     * revision (1.13.0 as 1.13.0.1), so the table turns the version a project requests into the
+     * fork version built for it. Generated from the release ledgers by `scripts/ledger.py
+     * mappings`; a remote manifest and `composeTvos.versionMappings` both override it.
+     */
+    val bundledMappings: Map<String, String> by lazy {
+        val text = VersionManifestLoader::class.java.getResourceAsStream(BUNDLED_MANIFEST)
+            ?.bufferedReader()?.use { it.readText() }
+        text?.let { parseManifest(it, null)?.mappings } ?: emptyMap()
+    }
+
     fun load(
         manifestUrl: String?,
         cacheDir: File,

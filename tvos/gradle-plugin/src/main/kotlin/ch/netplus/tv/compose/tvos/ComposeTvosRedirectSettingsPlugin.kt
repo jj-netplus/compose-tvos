@@ -139,7 +139,9 @@ class ComposeTvosRedirectSettingsPlugin : Plugin<Settings> {
                 logger = if (verbose) logger else null,
                 offline = offline
             )
-            val manifestMappings = loadedManifest?.mappings ?: emptyMap()
+            // A remote manifest entry overrides the bundled one of the same key.
+            val manifestMappings =
+                VersionManifestLoader.bundledMappings + (loadedManifest?.mappings ?: emptyMap())
             // Read by the eachPlugin callback registered earlier in apply() -- see the
             // Task 9b comment there for why a plain var capture (not a Property/Provider)
             // is sufficient: the callback only ever fires for project build scripts'
@@ -150,7 +152,10 @@ class ComposeTvosRedirectSettingsPlugin : Plugin<Settings> {
                 logger.lifecycle("[ComposeTvosRedirect] Settings plugin applied")
                 logger.lifecycle("[ComposeTvosRedirect] Found ${repositoryUrls.size} repositories")
                 repositoryUrls.forEach { logger.lifecycle("[ComposeTvosRedirect]   - $it") }
-                logger.lifecycle("[ComposeTvosRedirect] Loaded ${manifestMappings.size} version override(s) from manifest")
+                logger.lifecycle(
+                    "[ComposeTvosRedirect] ${manifestMappings.size} version mapping(s), " +
+                        "${VersionManifestLoader.bundledMappings.size} of them shipped with the plugin"
+                )
             }
 
             configureComponentMetadataRules(evaluatedSettings, extension, repositoryUrls, manifestMappings, cacheRoot, offline)

@@ -29,6 +29,9 @@ data class Version(
     val preRelease: String? = null,
     val preReleaseIteration: Int? = null,
     val buildMetadata: String? = null, // Used in JetBrains fork
+    // Fourth number of a stable tvOS fork publication, e.g. the 1 of 1.13.0.1. A pre-release
+    // carries it as a dot-separated identifier of [preRelease] instead (1.4.0-alpha01.1).
+    val forkRevision: Int? = null,
 ) : Comparable<Version>, java.io.Serializable {
 
     constructor(
@@ -37,11 +40,11 @@ data class Version(
         major = Integer.parseInt(checkedMatcher(versionString).group(1)),
         minor = Integer.parseInt(checkedMatcher(versionString).group(2)),
         patch = Integer.parseInt(checkedMatcher(versionString).group(3)),
-        preRelease = checkedMatcher(versionString).group(4)?.ifEmpty { null },
+        preRelease = checkedMatcher(versionString).group(5)?.ifEmpty { null },
         preReleaseIteration =
             when (
                 val preRelease =
-                    checkedMatcher(versionString).group(4)?.lowercase(Locale.getDefault())
+                    checkedMatcher(versionString).group(5)?.lowercase(Locale.getDefault())
             ) {
                 ALPHA -> preRelease.substring(ALPHA.length).toIntOrNull()
                 BETA -> preRelease.substring(BETA.length).toIntOrNull()
@@ -49,7 +52,8 @@ data class Version(
                 RC -> preRelease.substring(RC.length).toIntOrNull()
                 else -> null
             },
-        buildMetadata = checkedMatcher(versionString).group(5)?.ifEmpty { null },
+        buildMetadata = checkedMatcher(versionString).group(6)?.ifEmpty { null },
+        forkRevision = checkedMatcher(versionString).group(4)?.toIntOrNull(),
     )
 
     fun isSnapshot(): Boolean = "SNAPSHOT" == preRelease
@@ -78,6 +82,7 @@ data class Version(
             { it.major },
             { it.minor },
             { it.patch },
+            { it.forkRevision ?: 0 },
             { it.preRelease == null }, // False (no extra) sorts above true (has extra)
             { it.preRelease }, // gradle uses lexicographic ordering
             // Comparing shouldn'r involve [buildMetadata]
@@ -85,6 +90,9 @@ data class Version(
 
     override fun toString(): String = buildString {
         append("$major.$minor.$patch")
+        if (forkRevision != null) {
+            append(".$forkRevision")
+        }
         if (preRelease != null) {
             append("-$preRelease")
         }
@@ -106,7 +114,8 @@ data class Version(
             Pattern.compile(
                 // This expressions is taken from
                 // https://semver.org/#is-there-a-suggested-regular-expression-regex-to-check-a-semver-string
-                "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?\$"
+                // with an optional fourth number, the tvOS fork revision
+                "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:\\.(0|[1-9]\\d*))?(?:-((?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?\$"
             )
 
         private fun checkedMatcher(versionString: String): Matcher {

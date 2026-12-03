@@ -2,6 +2,7 @@
   "schema": 1,
   "cmpVersion": "1.13.0",
   "kotlin": "2.4.20",
+  "forkRevision": 1,
   "libraries": {
     "COMPOSE": {
       "jetbrainsVersion": "1.13.0"

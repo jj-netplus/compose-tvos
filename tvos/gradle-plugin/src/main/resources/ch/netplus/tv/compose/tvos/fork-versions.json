@@ -1,0 +1,15 @@
+{
+  "schema": 2,
+  "mappings": {
+    "org.jetbrains.androidx.navigation3:1.2.0": "1.2.0.1",
+    "org.jetbrains.androidx.navigation:2.10.0": "2.10.0.1",
+    "org.jetbrains.androidx.navigationevent:1.1.0": "1.1.0.1",
+    "org.jetbrains.compose.animation:1.13.0": "1.13.0.1",
+    "org.jetbrains.compose.desktop:1.13.0": "1.13.0.1",
+    "org.jetbrains.compose.foundation:1.13.0": "1.13.0.1",
+    "org.jetbrains.compose.material3.adaptive:1.4.0-alpha01": "1.4.0-alpha01.1",
+    "org.jetbrains.compose.material3:1.13.0": "1.13.0.1",
+    "org.jetbrains.compose.material:1.13.0": "1.13.0.1",
+    "org.jetbrains.compose.ui:1.13.0": "1.13.0.1"
+  }
+}

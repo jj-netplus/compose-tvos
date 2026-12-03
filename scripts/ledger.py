@@ -9,6 +9,7 @@ this repository types a version.
   ledger.py generate --cmp 1.13.0 --kotlin 2.4.20 \\
       --lib COMPOSE=1.13.0 --lib COMPOSE_MATERIAL3=1.13.0 ... --out scripts/release-ledger/1.13.0.json
   ledger.py verify scripts/release-ledger/1.13.0.json
+  ledger.py mappings scripts/release-ledger/*.json --out <fork-versions.json>
 
 The library versions come from the "Dependencies" table of the JetBrains release notes
 (https://github.com/JetBrains/compose-multiplatform/releases). `generate` enumerates the
@@ -16,10 +17,16 @@ artifacts from buildSrc-fork's JetBrainsPublication.kt and reads their Gradle mo
 from Maven Central; `verify` regenerates the artifact list and fails when it differs, which
 is how a ledger is refreshed after a publication (`forkOnCentral` flips to true).
 
+The fork publishes each artifact at the JetBrains version plus `forkRevision` as a fourth
+number (1.13.0 revision 1 is 1.13.0.1), so a fix of the fork can be released between two
+upstream versions: raise `forkRevision` in the ledger and publish the core again. `mappings`
+writes the table the settings plugin ships to turn a requested JetBrains version into that
+fork version.
+
 Per artifact:
   tvos.advertised  tvOS targets the upstream module metadata lists
   tvos.usable      those whose platform module really exists on Central
-  forkOnCentral    whether the fork's twin is already published at that version
+  forkOnCentral    whether the fork's twin is already published at its fork version
 """
 
 import argparse
@@ -129,7 +136,12 @@ def tvos_state(group, artifact, version):
     return True, sorted(advertised), sorted(usable)
 
 
-def build(cmp_version, kotlin, versions, repo_root, log=sys.stderr):
+def fork_version(version, revision):
+    """The version the fork publishes its build of JetBrains [version] at."""
+    return "%s.%d" % (version, revision) if revision else version
+
+
+def build(cmp_version, kotlin, versions, revision, repo_root, log=sys.stderr):
     components = registered_components(repo_root)
     keys = list(dict.fromkeys(k for k, _ in components))
     missing = [k for k in keys if k not in versions]
@@ -153,7 +165,8 @@ def build(cmp_version, kotlin, versions, repo_root, log=sys.stderr):
             "version": version,
             "library": key,
             "tvos": {"advertised": advertised, "usable": usable},
-            "forkOnCentral": exists(module_url(fork_group, artifact, version)),
+            "forkOnCentral": exists(
+                module_url(fork_group, artifact, fork_version(version, revision))),
         }
         artifacts.append(entry)
         log.write("  %-64s tvOS upstream: %-9s fork on Central: %s\n" % (
@@ -164,9 +177,27 @@ def build(cmp_version, kotlin, versions, repo_root, log=sys.stderr):
         "schema": 1,
         "cmpVersion": cmp_version,
         "kotlin": kotlin,
+        "forkRevision": revision,
         "libraries": {k: {"jetbrainsVersion": versions[k]} for k in keys},
         "artifacts": artifacts,
     }
+
+
+def version_mappings(ledgers):
+    """`group:jetbrainsVersion -> forkVersion` for every group the fork builds an artifact of."""
+    mappings = {}
+    for ledger in ledgers:
+        revision = ledger.get("forkRevision") or 0
+        if not revision:
+            continue
+        for a in ledger["artifacts"]:
+            if (a.get("tvos") or {}).get("usable"):
+                continue
+            key = "%s:%s" % (a["group"], a["version"])
+            target = fork_version(a["version"], revision)
+            if mappings.setdefault(key, target) != target:
+                die("%s maps to both %s and %s" % (key, mappings[key], target))
+    return {"schema": 2, "mappings": dict(sorted(mappings.items()))}
 
 
 def dump(ledger, fh):
@@ -183,10 +214,17 @@ def main():
     gen.add_argument("--kotlin", required=True, help="Kotlin version the release is built with")
     gen.add_argument("--lib", action="append", default=[], metavar="KEY=VERSION",
                      help="JetBrains version of a library group (repeatable)")
+    gen.add_argument("--revision", type=int, default=1,
+                     help="fork revision appended to every published version (default 1)")
     gen.add_argument("--out", required=True)
     ver = sub.add_parser("verify", help="check a ledger against Maven Central")
     ver.add_argument("ledger")
     ver.add_argument("--update", action="store_true", help="rewrite the ledger when it differs")
+    mapping = sub.add_parser("mappings", help="write the version table the settings plugin ships")
+    mapping.add_argument("ledgers", nargs="+")
+    mapping.add_argument("--out", required=True)
+    mapping.add_argument("--check", action="store_true",
+                         help="fail when --out differs instead of writing it")
     args = ap.parse_args()
     repo_root = os.path.abspath(args.repo_root)
 
@@ -197,17 +235,38 @@ def main():
                 die("--lib expects KEY=VERSION, got %s" % item)
             key, version = item.split("=", 1)
             versions[key] = version
-        ledger = build(args.cmp, args.kotlin, versions, repo_root)
+        if args.revision < 1:
+            die("--revision starts at 1")
+        ledger = build(args.cmp, args.kotlin, versions, args.revision, repo_root)
         os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
         with open(args.out, "w") as fh:
             dump(ledger, fh)
         print("wrote %s (%d artifacts)" % (args.out, len(ledger["artifacts"])))
         return
 
+    if args.command == "mappings":
+        ledgers = []
+        for path in args.ledgers:
+            with open(path) as fh:
+                ledgers.append(json.load(fh))
+        text = json.dumps(version_mappings(ledgers), indent=2) + "\n"
+        if args.check:
+            with open(args.out) as fh:
+                if fh.read() != text:
+                    die("%s is out of date: rerun ledger.py mappings" % args.out)
+            print("%s matches the ledgers" % args.out)
+            return
+        os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
+        with open(args.out, "w") as fh:
+            fh.write(text)
+        print("wrote %s" % args.out)
+        return
+
     with open(args.ledger) as fh:
         current = json.load(fh)
     versions = {k: v["jetbrainsVersion"] for k, v in (current.get("libraries") or {}).items()}
-    fresh = build(current.get("cmpVersion"), current.get("kotlin"), versions, repo_root)
+    fresh = build(current.get("cmpVersion"), current.get("kotlin"), versions,
+                  current.get("forkRevision") or 0, repo_root)
     if fresh == current:
         print("%s matches Maven Central" % args.ledger)
         return

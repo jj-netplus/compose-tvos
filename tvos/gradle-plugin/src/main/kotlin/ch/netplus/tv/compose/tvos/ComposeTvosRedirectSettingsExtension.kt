@@ -41,10 +41,9 @@ abstract class ComposeTvosRedirectSettingsExtension @Inject constructor(
     val repositoryUrl: Property<String> = objects.property(String::class.java)
 
     /**
-     * URL of an optional version override manifest. Empty by default: the fork mirrors
-     * JetBrains versions one to one, so a requested version maps to the same version and
-     * nothing is fetched. A manifest only lists exceptions where a fork artifact is
-     * published at a different version than upstream.
+     * URL of an optional version override manifest. Empty by default: the plugin ships the
+     * table from JetBrains versions to the fork versions built for them (1.13.0 to 1.13.0.1),
+     * and nothing is fetched. A manifest only lists what differs from that table.
      */
     val manifestUrl: Property<String> = objects.property(String::class.java).convention("")
 

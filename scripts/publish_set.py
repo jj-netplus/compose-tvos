@@ -139,6 +139,11 @@ def resolve_project(repo_root, real_projects, stub_projects, group, artifact):
     return path, None
 
 
+def fork_version(version, revision):
+    """Same rule as ledger.fork_version: the JetBrains version plus the fork revision."""
+    return "%s.%d" % (version, revision) if revision else version
+
+
 def derive(ledger, args, repo_root):
     libs = ledger.get("libraries") or {}
     registered, upstream_modules = load_publication_registry(repo_root)
@@ -146,6 +151,8 @@ def derive(ledger, args, repo_root):
     if missing:
         die("ledger %s has no jetbrainsVersion for: %s" % (args.ledger, ", ".join(missing)))
     versions = {k: libs[k]["jetbrainsVersion"] for k in registered}
+    revision = ledger.get("forkRevision") or 0
+    fork_versions = {k: fork_version(v, revision) for k, v in versions.items()}
     left_upstream = sorted(k for k in libs if k in UPSTREAM_LIBRARIES and k not in versions)
     for k in sorted(libs):
         if k not in versions and k not in left_upstream:
@@ -161,6 +168,7 @@ def derive(ledger, args, repo_root):
             "group": a["group"],
             "artifact": a["artifact"],
             "version": a["version"],
+            "forkVersion": fork_version(a["version"], revision),
             "library": a["library"],
         }
         if a["library"] in left_upstream:
@@ -204,8 +212,12 @@ def derive(ledger, args, repo_root):
         "cmpVersion": ledger.get("cmpVersion"),
         "kotlin": ledger.get("kotlin"),
         "versions": versions,
+        "forkRevision": revision,
+        "forkVersions": fork_versions,
+        # The build publishes at the fork version and takes upstream's artifacts at the
+        # JetBrains one (JetBrainsPublication.upstreamVersionOf).
         "gradleVersionArgs": ["%s%s=%s" % (VERSION_PROPERTY_PREFIX, k, v)
-                              for k, v in versions.items()],
+                              for k, v in fork_versions.items()],
         "libraries": sorted({p["library"] for p in publish}),
         "publish": publish,
         "unbuildable": unbuildable,
@@ -222,6 +234,8 @@ def print_table(result, out=sys.stdout):
     w("ledger      %s\n" % result["ledger"])
     w("cmp/kotlin  %s / %s\n" % (result["cmpVersion"], result["kotlin"]))
     w("versions    %s\n" % " ".join("%s=%s" % kv for kv in result["versions"].items()))
+    w("published   %s (fork revision %s)\n" % (
+        " ".join("%s=%s" % kv for kv in result["forkVersions"].items()), result["forkRevision"]))
     w("\nPUBLISH (%d module%s)\n" % (len(result["publish"]), "" if len(result["publish"]) == 1 else "s"))
     if not result["publish"]:
         w("  (none)\n")
