@@ -631,17 +631,19 @@ class TvSwipeMomentumTest {
         assertEquals(4, momentumRowsForPitch(7, 2 * MOMENTUM_REFERENCE_PITCH))
         assertEquals(2, momentumRowsForPitch(3, 2 * MOMENTUM_REFERENCE_PITCH))
         assertEquals(1, momentumRowsForPitch(2, 2 * MOMENTUM_REFERENCE_PITCH))
-        // Rows of cards a third of the screen apart: only the longest flick reaches a second row
+        // Rows of cards a third of the screen apart: an ordinary swipe reaches a second row
         val cardRows = 340f / 1080f
         assertEquals(1, momentumRowsForPitch(3, cardRows))
-        assertEquals(1, momentumRowsForPitch(6, cardRows))
-        assertEquals(2, momentumRowsForPitch(7, cardRows))
-        assertEquals(2, momentumRowsForPitch(MOMENTUM_MAX_ROWS_CHAINED, cardRows))
+        assertEquals(2, momentumRowsForPitch(4, cardRows))
+        assertEquals(2, momentumRowsForPitch(6, cardRows))
+        assertEquals(3, momentumRowsForPitch(7, cardRows))
+        assertEquals(3, momentumRowsForPitch(MOMENTUM_MAX_ROWS_CHAINED, cardRows))
         // Cards 350 px apart across the 1920 px width
         val cards = 350f / 1920f
-        assertEquals(1, momentumRowsForPitch(3, cards))
+        assertEquals(1, momentumRowsForPitch(2, cards))
+        assertEquals(2, momentumRowsForPitch(3, cards))
         assertEquals(2, momentumRowsForPitch(4, cards))
-        assertEquals(3, momentumRowsForPitch(7, cards))
+        assertEquals(4, momentumRowsForPitch(7, cards))
     }
 
     @Test
