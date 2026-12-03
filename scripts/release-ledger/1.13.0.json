@@ -33,7 +33,7 @@
         "advertised": [],
         "usable": []
       },
-      "forkOnCentral": false
+      "forkOnCentral": true
     },
     {
       "group": "org.jetbrains.compose.animation",
@@ -44,7 +44,7 @@
         "advertised": [],
         "usable": []
       },
-      "forkOnCentral": false
+      "forkOnCentral": true
     },
     {
       "group": "org.jetbrains.compose.animation",
@@ -55,7 +55,7 @@
         "advertised": [],
         "usable": []
       },
-      "forkOnCentral": false
+      "forkOnCentral": true
     },
     {
       "group": "org.jetbrains.compose.foundation",
@@ -66,7 +66,7 @@
         "advertised": [],
         "usable": []
       },
-      "forkOnCentral": false
+      "forkOnCentral": true
     },
     {
       "group": "org.jetbrains.compose.foundation",
@@ -77,7 +77,7 @@
         "advertised": [],
         "usable": []
       },
-      "forkOnCentral": false
+      "forkOnCentral": true
     },
     {
       "group": "org.jetbrains.compose.material",
@@ -88,7 +88,7 @@
         "advertised": [],
         "usable": []
       },
-      "forkOnCentral": false
+      "forkOnCentral": true
     },
     {
       "group": "org.jetbrains.compose.material",
@@ -99,7 +99,7 @@
         "advertised": [],
         "usable": []
       },
-      "forkOnCentral": false
+      "forkOnCentral": true
     },
     {
       "group": "org.jetbrains.compose.material",
@@ -110,7 +110,7 @@
         "advertised": [],
         "usable": []
       },
-      "forkOnCentral": false
+      "forkOnCentral": true
     },
     {
       "group": "org.jetbrains.compose.runtime",
@@ -155,7 +155,7 @@
         "advertised": [],
         "usable": []
       },
-      "forkOnCentral": false
+      "forkOnCentral": true
     },
     {
       "group": "org.jetbrains.compose.ui",
@@ -166,7 +166,7 @@
         "advertised": [],
         "usable": []
       },
-      "forkOnCentral": false
+      "forkOnCentral": true
     },
     {
       "group": "org.jetbrains.compose.ui",
@@ -177,7 +177,7 @@
         "advertised": [],
         "usable": []
       },
-      "forkOnCentral": false
+      "forkOnCentral": true
     },
     {
       "group": "org.jetbrains.compose.ui",
@@ -188,7 +188,7 @@
         "advertised": [],
         "usable": []
       },
-      "forkOnCentral": false
+      "forkOnCentral": true
     },
     {
       "group": "org.jetbrains.compose.ui",
@@ -199,7 +199,7 @@
         "advertised": [],
         "usable": []
       },
-      "forkOnCentral": false
+      "forkOnCentral": true
     },
     {
       "group": "org.jetbrains.compose.ui",
@@ -232,7 +232,7 @@
         "advertised": [],
         "usable": []
       },
-      "forkOnCentral": false
+      "forkOnCentral": true
     },
     {
       "group": "org.jetbrains.compose.ui",
@@ -265,7 +265,7 @@
         "advertised": [],
         "usable": []
       },
-      "forkOnCentral": false
+      "forkOnCentral": true
     },
     {
       "group": "org.jetbrains.compose.ui",
@@ -276,7 +276,7 @@
         "advertised": [],
         "usable": []
       },
-      "forkOnCentral": false
+      "forkOnCentral": true
     },
     {
       "group": "org.jetbrains.compose.ui",
@@ -287,7 +287,7 @@
         "advertised": [],
         "usable": []
       },
-      "forkOnCentral": false
+      "forkOnCentral": true
     },
     {
       "group": "org.jetbrains.compose.ui",
@@ -298,7 +298,7 @@
         "advertised": [],
         "usable": []
       },
-      "forkOnCentral": false
+      "forkOnCentral": true
     },
     {
       "group": "org.jetbrains.compose.desktop",
@@ -320,7 +320,7 @@
         "advertised": [],
         "usable": []
       },
-      "forkOnCentral": false
+      "forkOnCentral": true
     },
     {
       "group": "org.jetbrains.compose.material3",
@@ -331,7 +331,7 @@
         "advertised": [],
         "usable": []
       },
-      "forkOnCentral": false
+      "forkOnCentral": true
     },
     {
       "group": "org.jetbrains.compose.material3",
@@ -342,7 +342,7 @@
         "advertised": [],
         "usable": []
       },
-      "forkOnCentral": false
+      "forkOnCentral": true
     },
     {
       "group": "org.jetbrains.compose.material3",
@@ -353,7 +353,7 @@
         "advertised": [],
         "usable": []
       },
-      "forkOnCentral": false
+      "forkOnCentral": true
     },
     {
       "group": "org.jetbrains.compose.material3.adaptive",
@@ -364,7 +364,7 @@
         "advertised": [],
         "usable": []
       },
-      "forkOnCentral": false
+      "forkOnCentral": true
     },
     {
       "group": "org.jetbrains.compose.material3.adaptive",
@@ -375,7 +375,7 @@
         "advertised": [],
         "usable": []
       },
-      "forkOnCentral": false
+      "forkOnCentral": true
     },
     {
       "group": "org.jetbrains.compose.material3.adaptive",
@@ -386,7 +386,7 @@
         "advertised": [],
         "usable": []
       },
-      "forkOnCentral": false
+      "forkOnCentral": true
     },
     {
       "group": "org.jetbrains.compose.material3.adaptive",
@@ -397,7 +397,7 @@
         "advertised": [],
         "usable": []
       },
-      "forkOnCentral": false
+      "forkOnCentral": true
     },
     {
       "group": "org.jetbrains.androidx.navigation",
@@ -408,7 +408,7 @@
         "advertised": [],
         "usable": []
       },
-      "forkOnCentral": false
+      "forkOnCentral": true
     },
     {
       "group": "org.jetbrains.androidx.navigation",
@@ -453,7 +453,7 @@
         "advertised": [],
         "usable": []
       },
-      "forkOnCentral": false
+      "forkOnCentral": true
     },
     {
       "group": "org.jetbrains.androidx.navigationevent",
@@ -467,7 +467,7 @@
         ],
         "usable": []
       },
-      "forkOnCentral": false
+      "forkOnCentral": true
     }
   ]
 }
